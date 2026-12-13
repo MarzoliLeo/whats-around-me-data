@@ -60,7 +60,7 @@ altro.
 | `pnpm dev` | Worker in locale su http://localhost:8787, con code simulate |
 | `pnpm test` | test (Vitest) |
 | `pnpm typecheck` | controllo del TypeScript |
-| `pnpm run deploy` | pubblica il Worker (`pnpm deploy` senza `run` è un altro comando di pnpm) |
+| `pnpm run deploy` | pubblica il Worker a mano (`pnpm deploy` senza `run` è un altro comando di pnpm). Di solito non serve: un push su `main` lo pubblica (Workers Builds) |
 | `pnpm logs:live` | log online in tempo reale |
 
 ## Prova in locale (guida)
@@ -145,3 +145,5 @@ L'ordine conta: l'app deve offrire `EventImport` prima che gli importatori la ch
 6. **Token per gli allarmi**: segreto `GITHUB_TOKEN` del Worker (`pnpm exec wrangler secret put GITHUB_TOKEN`).
    Token *fine-grained* con accesso solo a questo repository e permesso *Issues: Read and write*.
 7. **Verifica**: `pnpm logs:live` qui e nell'app durante l'import.
+8. **Workers Builds** (dashboard → Worker → Settings → Builds): repository `whats-around-me-data`, branch `main`,
+   root `/`, deploy `pnpm exec wrangler deploy`. Da lì ogni push su `main` pubblica gli importatori.
