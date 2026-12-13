@@ -60,7 +60,7 @@ altro.
 | `pnpm dev` | Worker in locale su http://localhost:8787, con code simulate |
 | `pnpm test` | test (Vitest) |
 | `pnpm typecheck` | controllo del TypeScript |
-| `pnpm deploy` | pubblica il Worker |
+| `pnpm run deploy` | pubblica il Worker (`pnpm deploy` senza `run` è un altro comando di pnpm) |
 | `pnpm logs:live` | log online in tempo reale |
 
 ## Prova in locale (guida)
@@ -140,7 +140,7 @@ L'ordine conta: l'app deve offrire `EventImport` prima che gli importatori la ch
    `pnpm exec wrangler queues create event-import-failed`.
 4. **App**: migrazione `0002` online (`pnpm db:migrate:remote` nell'app) e pubblicazione dell'app (merge su `main`).
    Fino al primo import la ricerca online non trova eventi.
-5. **Importatori**: `pnpm deploy`, poi primo import a mano: dashboard → Queues → `event-import` → *Send message* con
+5. **Importatori**: `pnpm run deploy`, poi primo import a mano: dashboard → Queues → `event-import` → *Send message* con
    `{"source": "emilia-romagna-tourism"}`.
 6. **Token per gli allarmi**: segreto `GITHUB_TOKEN` del Worker (`pnpm exec wrangler secret put GITHUB_TOKEN`).
    Token *fine-grained* con accesso solo a questo repository e permesso *Issues: Read and write*.
