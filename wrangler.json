@@ -1,0 +1,46 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "whats-around-me-importers",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2025-10-08",
+	"compatibility_flags": ["nodejs_compat"],
+	"workers_dev": false,
+	"observability": {
+		"enabled": true
+	},
+	"vars": {
+		"GITHUB_REPOSITORY": "MarzoliLeo/whats-around-me-data"
+	},
+	"services": [
+		{
+			"binding": "APP",
+			"service": "whats-around-me",
+			"entrypoint": "EventImport"
+		}
+	],
+	"queues": {
+		"producers": [
+			{
+				"binding": "IMPORT_QUEUE",
+				"queue": "event-import"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "event-import",
+				"max_batch_size": 1,
+				"max_concurrency": 5,
+				"max_retries": 3,
+				"retry_delay": 300,
+				"dead_letter_queue": "event-import-failed"
+			},
+			{
+				"queue": "event-import-failed",
+				"max_batch_size": 1
+			}
+		]
+	},
+	"triggers": {
+		"crons": ["0 3 * * *", "0 5 * * *"]
+	}
+}

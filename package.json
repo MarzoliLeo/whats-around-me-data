@@ -1,0 +1,26 @@
+{
+  "name": "whats-around-me-data",
+  "private": true,
+  "description": "Importers that fill the What's around me? event database every day (Cloudflare Worker: Cron + Queue).",
+  "type": "module",
+  "packageManager": "pnpm@10.20.0",
+  "scripts": {
+    "postinstall": "pnpm typegen",
+    "typegen": "wrangler types",
+    "dev": "wrangler dev --test-scheduled",
+    "typecheck": "pnpm typegen && tsc --noEmit",
+    "test": "vitest run",
+    "deploy": "wrangler deploy",
+    "logs:live": "wrangler tail --format pretty"
+  },
+  "dependencies": {
+    "whats-around-me-event-contract": "link:../app-factory/packages/event-contract",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3",
+    "vitest": "^3.2.7",
+    "wrangler": "4.136.1"
+  }
+}

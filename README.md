@@ -1,0 +1,147 @@
+# whats-around-me-data
+
+Gli importatori di **What's around me?**: ogni giorno leggono le fonti di eventi e mandano gli eventi all'app, che li
+scrive nel suo database (D1). Le ricerche dell'app leggono solo da lì. Architettura e decisioni:
+`apps/whats-around-me/docs/event-import.md` nel repository app-factory (ADR 0008).
+
+## Come funziona
+
+Un Worker Cloudflare senza indirizzo web (`src/worker.ts`):
+
+| Quando | Cosa succede |
+|---|---|
+| 03:00 UTC (Cron Trigger) | mette nella coda Cloudflare `event-import` un messaggio per fonte: `{"source": "emilia-romagna-tourism"}` |
+| appena arriva un messaggio | `ImportQueueConsumer` esegue quella fonte: legge l'API, manda gli eventi all'app con il service binding `APP` (`EventImport.save`). L'app scrive solo gli eventi nuovi o cambiati |
+| se la fonte non risponde | il messaggio torna in coda: 3 nuovi tentativi, uno ogni 5 minuti; poi allarme `failed` |
+| 05:00 UTC (Cron Trigger) | chiede all'app l'ultimo import di ogni fonte (`import_run`): se è più vecchio di 26 ore, allarme `stale` |
+
+**Code** (Cloudflare Queues, dashboard → Storage & Databases → Queues): `event-import` è la coda di lavoro;
+`event-import-failed` è la sua **dead letter queue**, dove Cloudflare sposta un messaggio se il Worker si blocca
+(tempo o memoria finiti) anche all'ultimo tentativo. Anche quella coda arriva a questo Worker, che apre l'allarme.
+
+**Allarmi** (`src/alerts/`): una issue in questo repository con etichetta `import-alert` (GitHub manda l'email). Se
+la stessa fonte ha di nuovo lo stesso problema e la issue è ancora aperta, aggiunge un commento. Senza token GitHub
+(in locale) l'allarme va nel log.
+
+| Allarme | Esempio | Cosa succede ai dati |
+|---|---|---|
+| `failed` | l'API della Regione risponde 503 alle 03:00, 03:05, 03:10, 03:15 | niente cambia: restano gli eventi di ieri |
+| `rejected` | la Regione cambia il formato delle date e il mapper produce `08/12/2026` | l'app rifiuta tutto il blocco, niente cambia |
+| `suspicious` | arrivano 3 eventi invece di 137 (la paginazione è cambiata) | i 3 si scrivono, nessuno viene cancellato |
+| `stale` | il Worker non è partito o una pubblicazione l'ha rotto | niente cambia; l'allarme dice l'ultimo import |
+
+**Contratto**: la forma di un evento è il pacchetto npm `whats-around-me-event-contract` (sorgente in
+`packages/event-contract` di app-factory). L'app rifiuta un import che non lo rispetta.
+
+## Struttura
+
+```
+src/
+├── worker.ts                 collega Cron e code alle classi qui sotto
+├── sources.ts                elenco delle fonti attive
+├── importer.ts               interfaccia di un importatore
+├── import-queue-consumer.ts  un messaggio della coda: esegui, riprova o arrenditi
+├── import-job.ts             una fonte: leggi, manda all'app, allarme se serve; controllo delle 05:00
+├── importers/<fonte>/        un importatore per fonte (client dell'API, tipi, date, mapper)
+├── alerts/                   issue GitHub o log
+└── http/                     fetch con User-Agent e tempo massimo
+tests/                        test con dati di esempio, senza rete
+docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
+```
+
+**Aggiungere una fonte**: una cartella in `src/importers/` con una classe che implementa `Importer`, una riga in
+`src/sources.ts`, una riga in `docs/sources.md`, i test del mapper. Prima l'API o un feed; lo scraping solo se non c'è
+altro.
+
+## Comandi
+
+| Comando | Cosa fa |
+|---|---|
+| `pnpm dev` | Worker in locale su http://localhost:8787, con code simulate |
+| `pnpm test` | test (Vitest) |
+| `pnpm typecheck` | controllo del TypeScript |
+| `pnpm deploy` | pubblica il Worker |
+| `pnpm logs:live` | log online in tempo reale |
+
+## Prova in locale (guida)
+
+Prerequisiti: Node.js 22, pnpm 10, la cartella `app-factory` accanto a questa, `pnpm install` fatto in entrambe.
+Servono tre terminali.
+
+**Terminale 1, l'app** (il database locale deve avere la migrazione `0002`):
+
+```powershell
+cd C:\Users\Admin\dev\app-factory\apps\whats-around-me
+```
+
+```powershell
+pnpm db:migrate:local
+```
+
+```powershell
+pnpm dev
+```
+
+**Terminale 2, gli importatori:**
+
+```powershell
+cd C:\Users\Admin\dev\whats-around-me-data
+```
+
+```powershell
+pnpm dev
+```
+
+Nella tabella dei binding deve comparire `env.APP (whats-around-me#EventImport) ... [connected]`: il Worker ha
+trovato l'app. Se dice `[not connected]`, l'app nel terminale 1 non è partita.
+
+**Terminale 3, i comandi.** Ogni comando risponde `Ran scheduled event`; il risultato si legge nel terminale 2.
+
+1. Controllo delle 05:00 prima di qualsiasi import:
+
+   ```powershell
+   curl.exe "http://localhost:8787/__scheduled?cron=0+5+*+*+*"
+   ```
+
+   Atteso: `ALERT [stale] emilia-romagna-tourism: Never imported` (se il database locale non ha ancora import).
+2. Import delle 03:00:
+
+   ```powershell
+   curl.exe "http://localhost:8787/__scheduled?cron=0+3+*+*+*"
+   ```
+
+   Atteso dopo ~5 s: `emilia-romagna-tourism: ok, 192 received, 192 added, 0 updated, 0 unchanged, 0 removed`
+   (i numeri cambiano con i giorni).
+3. Di nuovo lo stesso comando. Atteso: `0 added, 0 updated, 192 unchanged`: niente riscritto.
+4. Di nuovo il controllo delle 05:00: nessun `ALERT`.
+5. Nel browser http://localhost:5173/?q=Cesena: gli eventi arrivano dal database.
+6. Il registro degli import:
+
+   ```powershell
+   cd C:\Users\Admin\dev\app-factory\apps\whats-around-me
+   ```
+
+   ```powershell
+   pnpm exec wrangler d1 execute DB --local --command "SELECT source, status, received, added, updated, unchanged, removed, datetime(started_at/1000,'unixepoch') AS started FROM import_run"
+   ```
+
+Gli altri allarmi (`failed`, `rejected`, `suspicious`) sono provati dai test: `tests/import-job.test.ts`,
+`tests/import-queue-consumer.test.ts` qui e `tests/unit/event-import.test.ts` nell'app.
+
+## Messa online (una volta)
+
+L'ordine conta: l'app deve offrire `EventImport` prima che gli importatori la chiamino.
+
+1. **Contratto su npm** (dalla cartella `packages/event-contract` di app-factory, vedi il suo README), poi in
+   `package.json` qui `link:../app-factory/packages/event-contract` diventa `^1.0.0` e si rifà `pnpm install`.
+2. **Repository GitHub**: `whats-around-me-data` vuoto (senza README, .gitignore né licenza), poi da questa cartella
+   `git remote add origin git@github.com:MarzoliLeo/whats-around-me-data.git` e `git push -u origin main`.
+3. **Code**, da questa cartella: `pnpm exec wrangler queues create event-import` e
+   `pnpm exec wrangler queues create event-import-failed`.
+4. **App**: migrazione `0002` online (`pnpm db:migrate:remote` nell'app) e pubblicazione dell'app (merge su `main`).
+   Fino al primo import la ricerca online non trova eventi.
+5. **Importatori**: `pnpm deploy`, poi primo import a mano: dashboard → Queues → `event-import` → *Send message* con
+   `{"source": "emilia-romagna-tourism"}`.
+6. **Token per gli allarmi**: segreto `GITHUB_TOKEN` del Worker (`pnpm exec wrangler secret put GITHUB_TOKEN`).
+   Token *fine-grained* con accesso solo a questo repository e permesso *Issues: Read and write*.
+7. **Verifica**: `pnpm logs:live` qui e nell'app durante l'import.

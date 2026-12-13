@@ -1,0 +1,52 @@
+// The importers' Worker. No web address: it only reacts to its two daily Cron Triggers and to its queues.
+//   03:00 UTC → one message per source in the queue "event-import"
+//   queue     → each source runs on its own (ImportQueueConsumer): read the source, send the events to the app
+//   05:00 UTC → check that every source was imported in the last 26 hours
+// This file only connects Cloudflare's events to the classes that handle them.
+
+import type { EventImportApi } from "whats-around-me-event-contract";
+
+import { LogAlertChannel, type AlertChannel } from "./alerts/alert-channel";
+import { GitHubIssueAlerts } from "./alerts/github-issue-alerts";
+import { ImportJob } from "./import-job";
+import { ImportQueueConsumer, type ImportMessage } from "./import-queue-consumer";
+import { createImporters } from "./sources";
+
+const IMPORT_CRON = "0 3 * * *";
+
+export default {
+  /** No public address online (workers_dev is off); locally this answers instead of an error page. */
+  fetch() {
+    return new Response("Importers: no web pages here. Locally: /__scheduled?cron=0+3+*+*+*", { status: 404 });
+  },
+
+  async scheduled(controller, env) {
+    const sources = createImporters().map((importer) => importer.source);
+    if (controller.cron === IMPORT_CRON) {
+      await env.IMPORT_QUEUE.sendBatch(sources.map((source) => ({ body: { source } })));
+    } else {
+      await createJob(env).checkStale(sources);
+    }
+  },
+
+  async queue(batch, env) {
+    const consumer = new ImportQueueConsumer(createImporters(), createJob(env));
+    for (const message of batch.messages) await consumer.handle(batch.queue, message);
+  },
+} satisfies ExportedHandler<Env, ImportMessage>;
+
+function createJob(env: Env): ImportJob {
+  return new ImportJob(app(env), alertChannel(env));
+}
+
+/**
+ * The app, reached through the service binding (wrangler.json → services). Its methods are the EventImport
+ * entrypoint of the app; the generated types only know "a Worker", so the contract's interface names them.
+ */
+function app(env: Env): EventImportApi {
+  return env.APP as unknown as EventImportApi;
+}
+
+function alertChannel(env: Env): AlertChannel {
+  return env.GITHUB_TOKEN ? new GitHubIssueAlerts(env.GITHUB_REPOSITORY, env.GITHUB_TOKEN) : new LogAlertChannel();
+}
