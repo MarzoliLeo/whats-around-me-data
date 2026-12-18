@@ -3,9 +3,10 @@ export interface Alert {
   source: string;
   /**
    * failed: the source could not be read even after retrying; rejected: the app refused the data (contract);
-   * suspicious: far fewer events than before; stale: the source has not been imported for more than a day.
+   * suspicious: far fewer events than before; stale: the source has not been imported for more than a day;
+   * permission: the source does not allow us to use its events any more, so it was not read.
    */
-  kind: "failed" | "rejected" | "suspicious" | "stale";
+  kind: "failed" | "rejected" | "suspicious" | "stale" | "permission";
   message: string;
 }
 

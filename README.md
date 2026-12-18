@@ -28,6 +28,7 @@ la stessa fonte ha di nuovo lo stesso problema e la issue è ancora aperta, aggi
 | `failed` | l'API della Regione risponde 503 alle 03:00, 03:05, 03:10, 03:15 | niente cambia: restano gli eventi di ieri |
 | `rejected` | la Regione cambia il formato delle date e il mapper produce `08/12/2026` | l'app rifiuta tutto il blocco, niente cambia |
 | `suspicious` | arrivano 3 eventi invece di 137 (la paginazione è cambiata) | i 3 si scrivono, nessuno viene cancellato |
+| `permission` | un Comune toglie la licenza CC BY dalle note legali o chiude `robots.txt` ai programmi | niente si legge, nessun nuovo tentativo: restano gli eventi di ieri finché una persona decide |
 | `stale` | il Worker non è partito o una pubblicazione l'ha rotto | niente cambia; l'allarme dice l'ultimo import |
 
 **Contratto**: la forma di un evento è il pacchetto npm `whats-around-me-event-contract` (sorgente in
@@ -43,14 +44,21 @@ src/
 ├── import-queue-consumer.ts  un messaggio della coda: esegui, riprova o arrenditi
 ├── import-job.ts             una fonte: leggi, manda all'app, allarme se serve; controllo delle 05:00
 ├── importers/<fonte>/        un importatore per fonte (client dell'API, tipi, date, mapper)
+├── permission/               regole di robots.txt, errore "permesso mancante"
 ├── alerts/                   issue GitHub o log
-└── http/                     fetch con User-Agent e tempo massimo
+└── http/                     fetch con User-Agent e tempo massimo; per i siti, una pausa tra le pagine
 tests/                        test con dati di esempio, senza rete
 docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 ```
 
+**I Comuni** (`importers/municipium/`): molti Comuni comprano lo stesso sito già pronto (Municipium), quindi basta un
+importatore e un elenco di indirizzi (`municipalities.ts`). Ogni Comune è una fonte a sé: se uno si rompe gli altri
+continuano. Passi: permesso → elenco degli eventi → pagina di ogni evento (luogo e orario) → contratto. Le serate dello
+stesso spettacolo diventano un evento solo con più giorni; riunioni, corsi ed eventi annullati si saltano. Per
+aggiungere un Comune: leggere le sue note legali, poi una riga in `municipalities.ts`.
+
 **Aggiungere una fonte**: una cartella in `src/importers/` con una classe che implementa `Importer`, una riga in
-`src/sources.ts`, una riga in `docs/sources.md`, i test del mapper. Prima l'API o un feed; lo scraping solo se non c'è
+`src/sources.ts`, il controllo del permesso, una riga in `docs/sources.md`, i test del mapper. Prima l'API o un feed; lo scraping solo se non c'è
 altro.
 
 ## Comandi

@@ -2,6 +2,7 @@ import { CONTRACT_VERSION, type EventImportApi } from "whats-around-me-event-con
 
 import type { AlertChannel } from "./alerts/alert-channel";
 import type { Importer } from "./importer";
+import { PermissionDeniedError } from "./permission/permission-denied-error";
 
 /** A source not imported for longer than this is "stale": the daily run did not happen or never finished. */
 const STALE_AFTER_MS = 26 * 60 * 60 * 1000;
@@ -23,11 +24,13 @@ export class ImportJob {
     }
   }
 
-  /** The last attempt failed too: logged by the app and raised. */
+  /** The last attempt failed too, or the source withdrew its permission: logged by the app and raised. */
   async giveUp(source: string, error: unknown): Promise<void> {
-    const message = `Could not import after retrying: ${error instanceof Error ? error.message : String(error)}`;
+    const denied = error instanceof PermissionDeniedError;
+    const reason = error instanceof Error ? error.message : String(error);
+    const message = denied ? `Not read, permission missing: ${reason}` : `Could not import after retrying: ${reason}`;
     await this.app.reportFailure(source, message);
-    await this.alerts.raise({ source, kind: "failed", message });
+    await this.alerts.raise({ source, kind: denied ? "permission" : "failed", message });
   }
 
   /** Morning check: every active source must have run in the last 26 hours. */

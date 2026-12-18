@@ -4,6 +4,7 @@ import type { EventImportApi, ImportBatch, ImportResult, ImportRunSummary } from
 import type { Alert, AlertChannel } from "../src/alerts/alert-channel";
 import { ImportJob } from "../src/import-job";
 import type { Importer } from "../src/importer";
+import { PermissionDeniedError } from "../src/permission/permission-denied-error";
 
 function fakeApp(result: Partial<ImportResult>, runs: ImportRunSummary[] = []) {
   const app = {
@@ -44,6 +45,14 @@ describe("ImportJob", () => {
     const { raised, channel } = alertsSink();
     await new ImportJob(fakeApp({ status: "suspicious", message: "Received 0 events, the source had 41" }), channel).run(importer);
     expect(raised).toEqual([{ source: "test-source", kind: "suspicious", message: "Received 0 events, the source had 41" }]);
+  });
+
+  it("raises a permission alert when the source withdrew it", async () => {
+    const app = fakeApp({});
+    const { raised, channel } = alertsSink();
+    await new ImportJob(app, channel).giveUp("test-source", new PermissionDeniedError("licence changed"));
+    expect(app.failures).toEqual(["test-source"]);
+    expect(raised).toEqual([{ source: "test-source", kind: "permission", message: "Not read, permission missing: licence changed" }]);
   });
 
   it("lets a source error through, so the queue retries", async () => {

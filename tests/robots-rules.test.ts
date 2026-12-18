@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+
+import { RobotsRules } from "../src/permission/robots-rules";
+
+const AGENT = "whats-around-me-importers/1.0 (+https://example.com)";
+
+describe("RobotsRules", () => {
+  it.each([
+    ["no rules at all", "", true],
+    ["everything allowed", "User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml", true],
+    ["everything closed", "User-agent: *\nDisallow: /", false],
+    ["an empty Disallow closes nothing", "User-agent: *\nDisallow:", true],
+    ["only another section closed", "User-agent: *\nDisallow: /admin", true],
+    ["our section closed", "User-agent: *\nDisallow: /it/eventi", false],
+    ["the longest rule wins", "User-agent: *\nDisallow: /\nAllow: /it/eventi", true],
+    ["closed for another program only", "User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /", true],
+    ["closed for us by name", "User-agent: whats-around-me-importers\nDisallow: /\n\nUser-agent: *\nAllow: /", false],
+    ["two programs sharing a group", "User-agent: GPTBot\nUser-agent: *\nDisallow: /", false],
+    ["a wildcard closes what comes before it", "User-agent: *\nDisallow: /it/ev*?page", false],
+  ])("%s", (_name, robots, allowed) => {
+    expect(new RobotsRules(robots).allows("/it/eventi", AGENT)).toBe(allowed);
+  });
+});

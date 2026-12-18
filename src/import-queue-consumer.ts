@@ -1,5 +1,6 @@
 import type { ImportJob } from "./import-job";
 import type { Importer } from "./importer";
+import { PermissionDeniedError } from "./permission/permission-denied-error";
 
 /** The body of a queue message: which source to import. */
 export interface ImportMessage {
@@ -44,7 +45,8 @@ export class ImportQueueConsumer {
       message.ack();
     } catch (error) {
       console.error(`${source}: attempt ${message.attempts} failed`, error);
-      if (message.attempts <= MAX_RETRIES) return message.retry();
+      const canRetry = message.attempts <= MAX_RETRIES && !(error instanceof PermissionDeniedError);
+      if (canRetry) return message.retry();
       await this.job.giveUp(source, error);
       message.ack();
     }

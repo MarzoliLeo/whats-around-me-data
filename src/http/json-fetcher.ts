@@ -1,16 +1,8 @@
+import { HttpError } from "./http-error";
+
 /** Reads JSON over HTTP. An interface so callers can get caching (or a fake in tests) without changing. */
 export interface JsonFetcher {
   get<T>(url: URL): Promise<T>;
-}
-
-export class HttpError extends Error {
-  constructor(
-    readonly url: string,
-    readonly status: number,
-  ) {
-    super(`GET ${url} responded ${status}`);
-    this.name = "HttpError";
-  }
 }
 
 /** Plain fetch, with a recognisable User-Agent as public APIs ask, and a time limit. */
