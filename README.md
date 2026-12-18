@@ -75,7 +75,7 @@ altro.
 
 ## Importare subito
 
-Senza aspettare le 03:00 UTC: si aggiunge per un momento un terzo orario (UTC, qualche minuto avanti), poi si rimettono
+Senza aspettare le 03:00 UTC: si aggiunge per un momento un terzo orario (UTC, almeno 20 minuti avanti: Cloudflare ci mette un po' a distribuirlo), poi si rimettono
 quelli di `wrangler.json`. Qualsiasi orario diverso da quello del controllo (05:00) avvia l'import.
 
 ```
