@@ -10,6 +10,7 @@
     "dev": "wrangler dev --test-scheduled",
     "typecheck": "pnpm typegen && tsc --noEmit",
     "test": "vitest run",
+    "update:fairs": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/update-fairs.ts",
     "deploy": "wrangler deploy",
     "logs:live": "wrangler tail --format pretty"
   },

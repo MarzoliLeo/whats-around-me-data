@@ -11,10 +11,11 @@ import { MunicipiumClient } from "../src/importers/municipium/municipium-client"
 import { MunicipiumEventMapper, type PublishedEvent } from "../src/importers/municipium/municipium-event-mapper";
 import { MunicipiumImporter } from "../src/importers/municipium/municipium-importer";
 import { parseEventList, parseEventPage } from "../src/importers/municipium/municipium-pages";
-import { MunicipiumPermission } from "../src/importers/municipium/municipium-permission";
+import { MUNICIPIUM_TERMS } from "../src/importers/municipium/municipium-permission";
 import { PageReader } from "../src/importers/municipium/page-reader";
 import type { PageStore, RememberedPages } from "../src/importers/municipium/page-store";
 import { PermissionDeniedError } from "../src/permission/permission-denied-error";
+import { WebsitePermission } from "../src/permission/website-permission";
 
 const fixture = (name: string) => readFileSync(`tests/fixtures/municipium/${name}.html`, "utf8");
 
@@ -56,7 +57,7 @@ class MemoryPageStore implements PageStore {
 
 function importer(pages: Record<string, string | number>, store = new MemoryPageStore(), now = NOW) {
   const website = new FakeWebsite(pages);
-  const permission = new MunicipiumPermission(website, "test-agent");
+  const permission = new WebsitePermission(website, "test-agent", MUNICIPIUM_TERMS);
   const client = new MunicipiumClient(website);
   const reader = new PageReader(client, store, () => now);
   return { website, store, importer: new MunicipiumImporter(TOWN, permission, client, reader, new MunicipiumEventMapper()) };

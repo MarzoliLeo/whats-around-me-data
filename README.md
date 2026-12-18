@@ -44,10 +44,11 @@ src/
 ├── import-queue-consumer.ts  un messaggio della coda: esegui, riprova o arrenditi
 ├── import-job.ts             una fonte: leggi, manda all'app, allarme se serve; controllo delle 05:00
 ├── importers/<fonte>/        un importatore per fonte (client dell'API, tipi, date, mapper)
-├── permission/               regole di robots.txt, errore "permesso mancante"
+├── permission/               controllo di licenza e robots.txt, errore "permesso mancante"
 ├── alerts/                   issue GitHub o log
 └── http/                     fetch con User-Agent e tempo massimo; per i siti, una pausa tra le pagine
 tests/                        test con dati di esempio, senza rete
+scripts/update-fairs.ts       pagina delle fiere salvata a mano → fairs.json
 docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 ```
 
@@ -57,7 +58,16 @@ continuano. Passi: permesso → elenco degli eventi → pagina di ogni evento (l
 stesso spettacolo diventano un evento solo con più giorni; riunioni, corsi ed eventi annullati si saltano. Per
 aggiungere un Comune: leggere le sue note legali, poi una riga in `municipalities.ts`.
 
-**Come si controlla il permesso** (`municipium-permission.ts`, a ogni import e prima di leggere gli eventi):
+**Le fiere della Regione** (`importers/regional-fairs/`): il sito del registro è chiuso ai programmi, quindi nessun
+programma lo apre. Una persona salva la pagina dal browser e un comando ne ricava `fairs.json` (solo titolo, Comune e
+giorno); l'importatore legge quel file e ogni notte ricontrolla la licenza sul sito principale della Regione, che è
+aperto. L'elenco dà solo il giorno di inizio: l'app dice che cosa manca e rimanda alla scheda ufficiale. Le coordinate sono
+quelle del centro del Comune (`towns.json`, OpenStreetMap). Per aggiornare l'elenco:
+
+1. nel browser aprire https://wwwservizi.regione.emilia-romagna.it/sagre/ris_ricerca_sagre.asp e salvare la pagina (Ctrl+S);
+2. `pnpm update:fairs "C:\...\pagina salvata.html"`, poi test, commit e push.
+
+**Come si controlla il permesso** (`permission/website-permission.ts`, a ogni import e prima di leggere gli eventi):
 1. `robots.txt` lascia leggere gli eventi ai programmi? Si ricontrolla per ogni singola pagina, e se chiede di andare
    più piano si obbedisce;
 2. le note legali contengono ancora le due frasi "licenza CC-BY 4.0" e "per qualsiasi fine, anche commerciale"?
@@ -89,6 +99,7 @@ pnpm exec wrangler triggers deploy
 |---|---|
 | `pnpm dev` | Worker in locale su http://localhost:8787, con code simulate |
 | `pnpm test` | test (Vitest) |
+| `pnpm update:fairs "<pagina.html>"` | aggiorna l'elenco delle fiere da una pagina salvata a mano |
 | `pnpm typecheck` | controllo del TypeScript |
 | `pnpm run deploy` | pubblica il Worker a mano (`pnpm deploy` senza `run` è un altro comando di pnpm). Di solito non serve: un push su `main` lo pubblica (Workers Builds) |
 | `pnpm logs:live` | log online in tempo reale |

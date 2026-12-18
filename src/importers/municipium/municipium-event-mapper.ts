@@ -1,5 +1,6 @@
 import type { EventCategory, ImportedEvent } from "whats-around-me-event-contract";
 
+import { slug } from "../../text/slug";
 import { daysOf, parsePeriod, type DayPeriod } from "./italian-dates";
 import type { Municipality } from "./municipalities";
 import type { EventCard, EventPage, EventPlace } from "./municipium-pages";
@@ -123,9 +124,4 @@ function openingHours(occurrences: Occurrence[]): string | null {
     }),
   );
   return hours.size === 1 ? [...hours][0] : null;
-}
-
-function slug(text: string, max: number): string {
-  const ascii = text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  return ascii.replace(/[^a-z0-9]+/g, "-").slice(0, max).replace(/^-+|-+$/g, "");
 }
