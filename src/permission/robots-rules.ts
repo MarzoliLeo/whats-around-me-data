@@ -10,6 +10,7 @@ interface Rule {
  */
 export class RobotsRules {
   private readonly groups = new Map<string, Rule[]>();
+  private readonly delays = new Map<string, number>();
 
   constructor(robotsTxt: string) {
     let agents: string[] = [];
@@ -25,6 +26,7 @@ export class RobotsRules {
         for (const agent of agents) if (!this.groups.has(agent)) this.groups.set(agent, []);
       } else {
         readingAgents = false;
+        if (name === "crawl-delay" && Number(value) > 0) for (const agent of agents) this.delays.set(agent, Number(value));
         if ((name !== "allow" && name !== "disallow") || value === "") continue;
         for (const agent of agents) this.groups.get(agent)?.push({ allow: name === "allow", path: value.split("*")[0] });
       }
@@ -32,11 +34,19 @@ export class RobotsRules {
   }
 
   allows(path: string, agent: string): boolean {
-    const own = [...this.groups.keys()].find((name) => name !== "*" && agent.toLowerCase().includes(name));
-    const rules = this.groups.get(own ?? "*") ?? [];
+    const rules = this.groups.get(this.groupOf(agent)) ?? [];
     const matching = rules.filter((rule) => path.startsWith(rule.path));
     const longest = Math.max(0, ...matching.map((rule) => rule.path.length));
     const deciding = matching.filter((rule) => rule.path.length === longest);
     return deciding.length === 0 || deciding.some((rule) => rule.allow);
+  }
+
+  /** The pause between two requests the website asks for (Crawl-delay), in seconds; 0 when it asks for none. */
+  crawlDelaySeconds(agent: string): number {
+    return this.delays.get(this.groupOf(agent)) ?? 0;
+  }
+
+  private groupOf(agent: string): string {
+    return [...this.groups.keys()].find((name) => name !== "*" && agent.toLowerCase().includes(name)) ?? "*";
   }
 }

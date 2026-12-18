@@ -12,21 +12,24 @@ import { MunicipiumClient } from "./importers/municipium/municipium-client";
 import { MunicipiumEventMapper } from "./importers/municipium/municipium-event-mapper";
 import { MunicipiumImporter } from "./importers/municipium/municipium-importer";
 import { MunicipiumPermission } from "./importers/municipium/municipium-permission";
+import { PageReader } from "./importers/municipium/page-reader";
+import type { PageStore } from "./importers/municipium/page-store";
 
 /** Recognisable to the sources, as public APIs ask. */
 const USER_AGENT = "whats-around-me-importers/1.0 (+https://whatsaroundme.app-factory.ch)";
 
-export function createImporters(): Importer[] {
+export function createImporters(pages: PageStore): Importer[] {
   const http = new FetchJsonFetcher(USER_AGENT);
   return [
     new EmiliaRomagnaTourismImporter(new ErtClient(http), new ErtEventMapper()),
-    ...MUNICIPALITIES.map(municipiumImporter),
+    ...MUNICIPALITIES.map((town) => municipiumImporter(town, pages)),
   ];
 }
 
 /** One source per municipality: a website that fails or withdraws its permission does not stop the others. */
-function municipiumImporter(town: Municipality): MunicipiumImporter {
+function municipiumImporter(town: Municipality, pages: PageStore): MunicipiumImporter {
   const http = new PoliteTextFetcher(USER_AGENT);
   const permission = new MunicipiumPermission(http, USER_AGENT);
-  return new MunicipiumImporter(town, permission, new MunicipiumClient(http), new MunicipiumEventMapper());
+  const client = new MunicipiumClient(http);
+  return new MunicipiumImporter(town, permission, client, new PageReader(client, pages), new MunicipiumEventMapper());
 }

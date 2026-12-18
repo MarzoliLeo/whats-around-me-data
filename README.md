@@ -57,9 +57,31 @@ continuano. Passi: permesso → elenco degli eventi → pagina di ogni evento (l
 stesso spettacolo diventano un evento solo con più giorni; riunioni, corsi ed eventi annullati si saltano. Per
 aggiungere un Comune: leggere le sue note legali, poi una riga in `municipalities.ts`.
 
+**Come si controlla il permesso** (`municipium-permission.ts`, a ogni import e prima di leggere gli eventi):
+1. `robots.txt` lascia leggere gli eventi ai programmi? Si ricontrolla per ogni singola pagina, e se chiede di andare
+   più piano si obbedisce;
+2. le note legali contengono ancora le due frasi "licenza CC-BY 4.0" e "per qualsiasi fine, anche commerciale"?
+3. la pagina è sullo stesso sito? Le note legali valgono solo lì.
+
+Se 1 o 2 mancano non si legge niente e parte l'allarme `permission`. Il programma riconosce le frasi, non le capisce: la
+prima lettura delle note la fa sempre una persona.
+
+**Pagine già lette** (`page-reader.ts`, memoria in Cloudflare KV): l'elenco si legge ogni notte, la pagina di un evento
+solo se è nuovo, se l'elenco mostra qualcosa di diverso, se comincia entro 3 giorni o se è passata una settimana.
+
 **Aggiungere una fonte**: una cartella in `src/importers/` con una classe che implementa `Importer`, una riga in
 `src/sources.ts`, il controllo del permesso, una riga in `docs/sources.md`, i test del mapper. Prima l'API o un feed; lo scraping solo se non c'è
 altro.
+
+## Importare subito
+
+Senza aspettare le 03:00 UTC: si aggiunge per un momento un terzo orario (UTC, qualche minuto avanti), poi si rimettono
+quelli di `wrangler.json`. Qualsiasi orario diverso da quello del controllo (05:00) avvia l'import.
+
+```
+pnpm exec wrangler triggers deploy --schedules "0 3 * * *" --schedules "0 5 * * *" --schedules "40 14 * * *"
+pnpm exec wrangler triggers deploy
+```
 
 ## Comandi
 

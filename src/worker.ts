@@ -10,9 +10,11 @@ import { LogAlertChannel, type AlertChannel } from "./alerts/alert-channel";
 import { GitHubIssueAlerts } from "./alerts/github-issue-alerts";
 import { ImportJob } from "./import-job";
 import { ImportQueueConsumer, type ImportMessage } from "./import-queue-consumer";
+import { KvPageStore } from "./importers/municipium/page-store";
 import { createImporters } from "./sources";
 
-const IMPORT_CRON = "0 3 * * *";
+/** Any other time starts the import, so it can also be started by hand (README, "Importare subito"). */
+const CHECK_CRON = "0 5 * * *";
 
 export default {
   /** No public address online (workers_dev is off); locally this answers instead of an error page. */
@@ -21,16 +23,16 @@ export default {
   },
 
   async scheduled(controller, env) {
-    const sources = createImporters().map((importer) => importer.source);
-    if (controller.cron === IMPORT_CRON) {
-      await env.IMPORT_QUEUE.sendBatch(sources.map((source) => ({ body: { source } })));
-    } else {
+    const sources = createImporters(new KvPageStore(env.PAGES)).map((importer) => importer.source);
+    if (controller.cron === CHECK_CRON) {
       await createJob(env).checkStale(sources);
+    } else {
+      await env.IMPORT_QUEUE.sendBatch(sources.map((source) => ({ body: { source } })));
     }
   },
 
   async queue(batch, env) {
-    const consumer = new ImportQueueConsumer(createImporters(), createJob(env));
+    const consumer = new ImportQueueConsumer(createImporters(new KvPageStore(env.PAGES)), createJob(env));
     for (const message of batch.messages) await consumer.handle(batch.queue, message);
   },
 } satisfies ExportedHandler<Env, ImportMessage>;

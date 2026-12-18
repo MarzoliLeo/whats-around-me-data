@@ -20,4 +20,10 @@ describe("RobotsRules", () => {
   ])("%s", (_name, robots, allowed) => {
     expect(new RobotsRules(robots).allows("/it/eventi", AGENT)).toBe(allowed);
   });
+
+  it("reads the pause the website asks for, from our group only", () => {
+    const robots = new RobotsRules("User-agent: GPTBot\nCrawl-delay: 60\n\nUser-agent: *\nAllow: /\nCrawl-delay: 5");
+    expect(robots.crawlDelaySeconds(AGENT)).toBe(5);
+    expect(new RobotsRules("User-agent: *\nAllow: /").crawlDelaySeconds(AGENT)).toBe(0);
+  });
 });

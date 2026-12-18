@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { importedEventSchema } from "whats-around-me-event-contract";
 
 import { HttpError } from "../src/http/http-error";
-import type { TextFetcher } from "../src/http/text-fetcher";
+import type { PatientTextFetcher } from "../src/http/text-fetcher";
 import type { Municipality } from "../src/importers/municipium/municipalities";
 import { MUNICIPALITIES } from "../src/importers/municipium/municipalities";
 import { MunicipiumClient } from "../src/importers/municipium/municipium-client";
@@ -12,18 +12,27 @@ import { MunicipiumEventMapper, type PublishedEvent } from "../src/importers/mun
 import { MunicipiumImporter } from "../src/importers/municipium/municipium-importer";
 import { parseEventList, parseEventPage } from "../src/importers/municipium/municipium-pages";
 import { MunicipiumPermission } from "../src/importers/municipium/municipium-permission";
+import { PageReader } from "../src/importers/municipium/page-reader";
+import type { PageStore, RememberedPages } from "../src/importers/municipium/page-store";
 import { PermissionDeniedError } from "../src/permission/permission-denied-error";
 
 const fixture = (name: string) => readFileSync(`tests/fixtures/municipium/${name}.html`, "utf8");
 
 const TOWN: Municipality = { id: "forli", name: "Forlì", website: "https://www.comune.forli.fc.it", latitude: 44.2227, longitude: 12.0413 };
+const NOW = Date.parse("2026-12-01T03:00:00Z");
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PRESEPI = "/it/eventi/37-rassegna-di-presepi-citta-di-forli";
 const LICENCE =
   "<p>i dati sono rilasciati con licenza CC-BY 4.0. Gli utenti sono liberi di condividere per qualsiasi fine, anche commerciale.</p>";
 
 /** A website in memory: address → page, or the HTTP status of the error. Remembers what was asked. */
-class FakeWebsite implements TextFetcher {
+class FakeWebsite implements PatientTextFetcher {
   readonly asked: string[] = [];
+  pauseMs = 0;
   constructor(private readonly pages: Record<string, string | number>) {}
+  waitAtLeast(milliseconds: number): void {
+    this.pauseMs = milliseconds;
+  }
   async get(url: string): Promise<string> {
     const path = url.replace(TOWN.website, "");
     this.asked.push(path);
@@ -35,10 +44,22 @@ class FakeWebsite implements TextFetcher {
 
 const OPEN = { "/robots.txt": "User-agent: *\nAllow: /", "/it/legal_notices": LICENCE, "/it/eventi?page=1": fixture("list") };
 
-function importer(pages: Record<string, string | number>) {
+class MemoryPageStore implements PageStore {
+  saved: RememberedPages = {};
+  async load() {
+    return this.saved;
+  }
+  async save(_source: string, pages: RememberedPages) {
+    this.saved = pages;
+  }
+}
+
+function importer(pages: Record<string, string | number>, store = new MemoryPageStore(), now = NOW) {
   const website = new FakeWebsite(pages);
   const permission = new MunicipiumPermission(website, "test-agent");
-  return { website, importer: new MunicipiumImporter(TOWN, permission, new MunicipiumClient(website), new MunicipiumEventMapper()) };
+  const client = new MunicipiumClient(website);
+  const reader = new PageReader(client, store, () => now);
+  return { website, store, importer: new MunicipiumImporter(TOWN, permission, client, reader, new MunicipiumEventMapper()) };
 }
 
 describe("Municipium permission", () => {
@@ -56,6 +77,64 @@ describe("Municipium permission", () => {
   it("treats a website that does not answer as a normal failure, to be retried", async () => {
     const { importer: municipium } = importer({ ...OPEN, "/it/legal_notices": 503 });
     await expect(municipium.run()).rejects.toBeInstanceOf(HttpError);
+  });
+});
+
+describe("what may be opened", () => {
+  it("leaves out a page robots.txt closes, and waits as long as it asks", async () => {
+    const robots = `User-agent: *\nAllow: /\nDisallow: ${PRESEPI}\nCrawl-delay: 7`;
+    const { website, importer: municipium } = importer({ ...OPEN, "/robots.txt": robots, [PRESEPI]: fixture("event") });
+    expect((await municipium.run()).map((event) => event.url)).not.toContain(TOWN.website + PRESEPI);
+    expect(website.asked).not.toContain(PRESEPI);
+    expect(website.pauseMs).toBe(7000);
+  });
+
+  it("never opens another website: the licence speaks only for this one", async () => {
+    const elsewhere = "https://www.example.com/it/eventi/presepi";
+    const list = fixture("list").replaceAll(TOWN.website + PRESEPI, elsewhere);
+    const { website, importer: municipium } = importer({ ...OPEN, "/it/eventi?page=1": list });
+    await municipium.run();
+    expect(website.asked).not.toContain(elsewhere);
+  });
+});
+
+describe("remembered pages", () => {
+  const pages = { ...OPEN, [PRESEPI]: fixture("event") };
+  /** Runs the import once on `firstRun`, again after `days`; says whether the second one opened the event's page. */
+  async function opensAgain(firstRun: string, days: number, secondPages: Record<string, string | number> = pages) {
+    const first = Date.parse(firstRun);
+    const { store, importer: before } = importer(pages, undefined, first);
+    const events = await before.run();
+    const { website, importer: after } = importer(secondPages, store, first + days * DAY_MS);
+    if (secondPages === pages) expect(await after.run()).toEqual(events);
+    else await after.run();
+    return website.asked.includes(PRESEPI);
+  }
+
+  it("does not open again a page read yesterday", async () => {
+    expect(await opensAgain("2026-11-20T03:00:00Z", 1)).toBe(false);
+  });
+
+  it("opens it again after a week", async () => {
+    expect(await opensAgain("2026-11-20T03:00:00Z", 7)).toBe(true);
+  });
+
+  it("opens it every day when the event is about to start", async () => {
+    expect(await opensAgain("2026-12-07T03:00:00Z", 1)).toBe(true);
+  });
+
+  it("opens it again when the list shows different dates", async () => {
+    const moved = fixture("list").replace("10 dicembre 2026", "12 dicembre 2026");
+    expect(moved).not.toBe(fixture("list"));
+    expect(await opensAgain("2026-11-20T03:00:00Z", 1, { ...pages, "/it/eventi?page=1": moved })).toBe(true);
+  });
+
+  it("forgets events no longer in the list", async () => {
+    const { store, importer: before } = importer(pages);
+    await before.run();
+    expect(Object.keys(store.saved)).toEqual([TOWN.website + PRESEPI]);
+    await importer({ ...OPEN, "/it/eventi?page=1": "non sono previsti eventi" }, store).importer.run();
+    expect(store.saved).toEqual({});
   });
 });
 

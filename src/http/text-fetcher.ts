@@ -5,11 +5,16 @@ export interface TextFetcher {
   get(url: string): Promise<string>;
 }
 
+/** A fetcher that can be asked to go slower. */
+export interface PatientTextFetcher extends TextFetcher {
+  waitAtLeast(milliseconds: number): void;
+}
+
 /**
- * One page at a time, with a pause between one request and the next: a small website must not notice our visit.
+ * One page at a time, a request every PAUSE_MS at most: a small website must not notice our visit.
  * Each importer has its own, so the pause applies to one website.
  */
-export class PoliteTextFetcher implements TextFetcher {
+export class PoliteTextFetcher implements PatientTextFetcher {
   static readonly PAUSE_MS = 2_000;
   private static readonly TIMEOUT_MS = 30_000;
 
@@ -17,21 +22,22 @@ export class PoliteTextFetcher implements TextFetcher {
 
   constructor(
     private readonly userAgent: string,
-    private readonly pauseMs: number = PoliteTextFetcher.PAUSE_MS,
+    private pauseMs: number = PoliteTextFetcher.PAUSE_MS,
   ) {}
+
+  waitAtLeast(milliseconds: number): void {
+    this.pauseMs = Math.max(this.pauseMs, milliseconds);
+  }
 
   async get(url: string): Promise<string> {
     const wait = this.nextAllowedAt - Date.now();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    try {
-      const response = await fetch(url, {
-        headers: { "User-Agent": this.userAgent, Accept: "text/html,text/plain" },
-        signal: AbortSignal.timeout(PoliteTextFetcher.TIMEOUT_MS),
-      });
-      if (!response.ok) throw new HttpError(url, response.status);
-      return await response.text();
-    } finally {
-      this.nextAllowedAt = Date.now() + this.pauseMs;
-    }
+    this.nextAllowedAt = Date.now() + this.pauseMs;
+    const response = await fetch(url, {
+      headers: { "User-Agent": this.userAgent, Accept: "text/html,text/plain" },
+      signal: AbortSignal.timeout(PoliteTextFetcher.TIMEOUT_MS),
+    });
+    if (!response.ok) throw new HttpError(url, response.status);
+    return await response.text();
   }
 }
