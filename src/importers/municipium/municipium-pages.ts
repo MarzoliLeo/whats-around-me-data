@@ -17,8 +17,9 @@ export interface EventCard {
 export interface EventPlace {
   venueName: string | null;
   address: string | null;
-  latitude: number;
-  longitude: number;
+  /** Null when the page writes the place but draws no map (Cento: "Piazza Guercino"). */
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface EventPage {
@@ -62,16 +63,18 @@ export function parseEventPage(html: string): EventPage {
   };
 }
 
-/** Name and address are in the place card, the coordinates in the script that draws the map. */
+/** Name and address are in the place card, the coordinates in the script that draws the map (not always there). */
 function parsePlace(page: HTMLElement, html: string): EventPlace | null {
   const [, latitude, longitude] = html.match(/'latitude':\s*(-?[\d.]+),\s*'longitude':\s*(-?[\d.]+)/) ?? [];
-  if (!latitude || !longitude) return null;
   const card = page.querySelector(".card-place");
+  const venueName = textOf(card?.querySelector(".card-title"));
+  const address = textOf(card?.querySelector(".card-text"));
+  if (!venueName && !address && !latitude) return null;
   return {
-    venueName: textOf(card?.querySelector(".card-title")),
-    address: textOf(card?.querySelector(".card-text")),
-    latitude: Number(latitude),
-    longitude: Number(longitude),
+    venueName,
+    address,
+    latitude: latitude && longitude ? Number(latitude) : null,
+    longitude: latitude && longitude ? Number(longitude) : null,
   };
 }
 

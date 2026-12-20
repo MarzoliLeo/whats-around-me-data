@@ -19,7 +19,7 @@ export interface PageStore {
 /** Cloudflare KV (binding PAGES): one value per source, so an import costs one read and one write. */
 export class KvPageStore implements PageStore {
   /** Raise it when parseEventPage reads something new: the pages remembered before are then ignored. */
-  private static readonly VERSION = 1;
+  private static readonly VERSION = 2;
   /** A source that is no longer imported disappears by itself. */
   private static readonly KEEP_SECONDS = 30 * 24 * 60 * 60;
 

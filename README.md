@@ -14,6 +14,7 @@ Un Worker Cloudflare senza indirizzo web (`src/worker.ts`):
 | appena arriva un messaggio | `ImportQueueConsumer` esegue quella fonte: legge l'API, manda gli eventi all'app con il service binding `APP` (`EventImport.save`). L'app scrive solo gli eventi nuovi o cambiati |
 | se la fonte non risponde | il messaggio torna in coda: 3 nuovi tentativi, uno ogni 5 minuti; poi allarme `failed` |
 | 05:00 UTC (Cron Trigger) | chiede all'app l'ultimo import di ogni fonte (`import_run`): se è più vecchio di 26 ore, allarme `stale` |
+| 05:00 UTC, subito dopo | cerca su Nominatim (OpenStreetMap) i luoghi scritti senza mappa ("Piazza Guercino" a Cento), uno al secondo, al massimo 300; l'import della notte dopo li mette al punto giusto |
 
 **Code** (Cloudflare Queues, dashboard → Storage & Databases → Queues): `event-import` è la coda di lavoro;
 `event-import-failed` è la sua **dead letter queue**, dove Cloudflare sposta un messaggio se il Worker si blocca
@@ -45,6 +46,7 @@ src/
 ├── import-job.ts             una fonte: leggi, manda all'app, allarme se serve; controllo delle 05:00
 ├── importers/<fonte>/        un importatore per fonte (client dell'API, tipi, date, mapper)
 ├── permission/               controllo di licenza e robots.txt, errore "permesso mancante"
+├── places/                   luoghi senza mappa: registro in KV, ricerca su Nominatim, lavoro delle 05:00
 ├── alerts/                   issue GitHub o log
 └── http/                     fetch con User-Agent e tempo massimo; per i siti, una pausa tra le pagine
 tests/                        test con dati di esempio, senza rete
@@ -62,6 +64,7 @@ docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 | **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere |
 | **Out-of-date sources check** | alle 05:00 UTC cerca le fonti non aggiornate | tutte |
 | **Alert** | issue su GitHub, con email | tutte |
+| **Place locator** (nome proposto, da confermare) | alle 05:00 UTC cerca su Nominatim i luoghi scritti senza mappa | Comuni |
 
 **I Comuni** (`importers/municipium/`): molti Comuni comprano lo stesso sito già pronto (Municipium), quindi basta un
 importatore e un elenco di indirizzi (`municipalities.ts`). Ogni Comune è una fonte a sé: se uno si rompe gli altri

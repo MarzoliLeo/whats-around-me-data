@@ -10,6 +10,7 @@ import { MUNICIPALITIES } from "../src/importers/municipium/municipalities";
 import { MunicipiumClient } from "../src/importers/municipium/municipium-client";
 import { MunicipiumEventMapper, type PublishedEvent } from "../src/importers/municipium/municipium-event-mapper";
 import { MunicipiumImporter } from "../src/importers/municipium/municipium-importer";
+import type { Coordinates, KnownPlaces, PlaceQuery } from "../src/places/known-places";
 import { parseEventList, parseEventPage } from "../src/importers/municipium/municipium-pages";
 import { MUNICIPIUM_TERMS } from "../src/importers/municipium/municipium-permission";
 import { PageReader } from "../src/importers/municipium/page-reader";
@@ -55,12 +56,27 @@ class MemoryPageStore implements PageStore {
   }
 }
 
-function importer(pages: Record<string, string | number>, store = new MemoryPageStore(), now = NOW) {
+class MemoryKnownPlaces implements KnownPlaces {
+  readonly asked: string[] = [];
+  constructor(readonly found: Record<string, Coordinates | null> = {}) {}
+  async find(query: PlaceQuery) {
+    return this.found[query.text];
+  }
+  async ask(query: PlaceQuery) {
+    this.asked.push(query.text);
+  }
+  async wanted() {
+    return [];
+  }
+  async remember() {}
+}
+
+function importer(pages: Record<string, string | number>, store = new MemoryPageStore(), now = NOW, places = new MemoryKnownPlaces()) {
   const website = new FakeWebsite(pages);
   const permission = new WebsitePermission(website, "test-agent", MUNICIPIUM_TERMS);
   const client = new MunicipiumClient(website);
   const reader = new PageReader(client, store, () => now);
-  return { website, store, importer: new MunicipiumImporter(TOWN, permission, client, reader, new MunicipiumEventMapper()) };
+  return { website, store, importer: new MunicipiumImporter(TOWN, permission, client, reader, new MunicipiumEventMapper(), places) };
 }
 
 describe("Municipium permission", () => {
@@ -169,6 +185,16 @@ describe("Municipium pages", () => {
     expect(() => parseEventList("<main>Sito in manutenzione</main>")).toThrow("unknown layout");
   });
 
+  it("keeps the place written on a page that draws no map", () => {
+    const page = fixture("event").replace(/'latitude':[^,]+,\s*'longitude':[^,}]+/, "");
+    expect(parseEventPage(page).place).toEqual({
+      venueName: "Viale Ceccarini",
+      address: "Viale Maria Ceccarini, 47838 Riccione RN, Italia",
+      latitude: null,
+      longitude: null,
+    });
+  });
+
   it("reads place and times of an event", () => {
     expect(parseEventPage(fixture("event"))).toEqual({
       place: {
@@ -216,7 +242,27 @@ describe("MunicipiumEventMapper", () => {
       published("Luogo sbagliato", "19 dicembre 2026", { place: { ...place, latitude: 40.1, longitude: 18.2 } }),
     );
     expect(missing).toMatchObject({ ...atTown, venueName: null });
-    expect(wrong).toMatchObject({ ...atTown, venueName: "Teatro Diego Fabbri" });
+    // Without coordinates the venue is not given: the app then says that the distance is approximate.
+    expect(wrong).toMatchObject({ ...atTown, venueName: null });
+  });
+
+  it("puts a place written without a map where the search found it, keeping the same id", () => {
+    const written = { venueName: "Piazza Saffi", address: "Piazza Saffi", latitude: null, longitude: null };
+    const event = published("Concerto", "19 dicembre 2026", { place: written });
+    const query = MunicipiumEventMapper.queryFor(TOWN, written);
+    expect(query).toEqual({ text: "Piazza Saffi, Forlì", near: { latitude: TOWN.latitude, longitude: TOWN.longitude } });
+    const [before] = map(event);
+    const [after] = new MunicipiumEventMapper().toImportedEvents(TOWN, [event], new Map([[query!.text, { latitude: 44.2224, longitude: 12.0407 }]]));
+    expect(before).toMatchObject({ venueName: null, address: "Forlì", latitude: TOWN.latitude });
+    expect(after).toMatchObject({ venueName: "Piazza Saffi", address: "Forlì", latitude: 44.2224, longitude: 12.0407 });
+    expect(after.sourceId).toBe(before.sourceId);
+  });
+
+  it("does not trust a search answer far from the town", () => {
+    const written = { venueName: "Piazza Saffi", address: null, latitude: null, longitude: null };
+    const event = published("Concerto", "19 dicembre 2026", { place: written });
+    const [mapped] = new MunicipiumEventMapper().toImportedEvents(TOWN, [event], new Map([["Piazza Saffi, Forlì", { latitude: 41.9, longitude: 12.5 }]]));
+    expect(mapped).toMatchObject({ venueName: null, latitude: TOWN.latitude });
   });
 
   it("never carries photos or the municipality's own texts", () => {

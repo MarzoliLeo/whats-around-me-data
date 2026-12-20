@@ -19,23 +19,24 @@ import type { FairsArchive } from "./importers/regional-fairs/fairs-archive";
 import { REGION_TERMS, RegionalFairsImporter } from "./importers/regional-fairs/regional-fairs-importer";
 import towns from "./importers/regional-fairs/towns.json";
 import { WebsitePermission } from "./permission/website-permission";
+import type { KnownPlaces } from "./places/known-places";
 
 /** Recognisable to the sources, as public APIs ask. */
-const USER_AGENT = "whats-around-me-importers/1.0 (+https://whatsaroundme.app-factory.ch)";
+export const USER_AGENT = "whats-around-me-importers/1.0 (+https://whatsaroundme.app-factory.ch)";
 
-export function createImporters(pages: PageStore, fairs: FairsArchive): Importer[] {
+export function createImporters(pages: PageStore, fairs: FairsArchive, places: KnownPlaces): Importer[] {
   const http = new FetchJsonFetcher(USER_AGENT);
   return [
     new EmiliaRomagnaTourismImporter(new ErtClient(http), new ErtEventMapper()),
     new RegionalFairsImporter(new WebsitePermission(new PoliteTextFetcher(USER_AGENT), USER_AGENT, REGION_TERMS), fairs, new FairEventMapper(towns)),
-    ...MUNICIPALITIES.map((town) => municipiumImporter(town, pages)),
+    ...MUNICIPALITIES.map((town) => municipiumImporter(town, pages, places)),
   ];
 }
 
 /** One source per municipality: a website that fails or withdraws its permission does not stop the others. */
-function municipiumImporter(town: Municipality, pages: PageStore): MunicipiumImporter {
+function municipiumImporter(town: Municipality, pages: PageStore, places: KnownPlaces): MunicipiumImporter {
   const http = new PoliteTextFetcher(USER_AGENT);
   const permission = new WebsitePermission(http, USER_AGENT, MUNICIPIUM_TERMS);
   const client = new MunicipiumClient(http);
-  return new MunicipiumImporter(town, permission, client, new PageReader(client, pages), new MunicipiumEventMapper());
+  return new MunicipiumImporter(town, permission, client, new PageReader(client, pages), new MunicipiumEventMapper(), places);
 }
