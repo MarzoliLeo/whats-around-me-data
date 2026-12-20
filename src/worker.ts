@@ -11,6 +11,7 @@ import { GitHubIssueAlerts } from "./alerts/github-issue-alerts";
 import { ImportJob } from "./import-job";
 import { ImportQueueConsumer, type ImportMessage } from "./import-queue-consumer";
 import { KvPageStore } from "./importers/municipium/page-store";
+import { R2FairsArchive } from "./importers/regional-fairs/fairs-archive";
 import { createImporters } from "./sources";
 
 /** Any other time starts the import, so it can also be started by hand (README, "Importare subito"). */
@@ -23,7 +24,7 @@ export default {
   },
 
   async scheduled(controller, env) {
-    const sources = createImporters(new KvPageStore(env.PAGES)).map((importer) => importer.source);
+    const sources = importers(env).map((importer) => importer.source);
     if (controller.cron === CHECK_CRON) {
       await createJob(env).checkStale(sources);
     } else {
@@ -32,10 +33,15 @@ export default {
   },
 
   async queue(batch, env) {
-    const consumer = new ImportQueueConsumer(createImporters(new KvPageStore(env.PAGES)), createJob(env));
+    const consumer = new ImportQueueConsumer(importers(env), createJob(env));
     for (const message of batch.messages) await consumer.handle(batch.queue, message);
   },
 } satisfies ExportedHandler<Env, ImportMessage>;
+
+/** Every source, with the stores Cloudflare gives them: KV for the municipal pages, R2 for the list of fairs. */
+function importers(env: Env) {
+  return createImporters(new KvPageStore(env.PAGES), new R2FairsArchive(env.SOURCES));
+}
 
 function createJob(env: Env): ImportJob {
   return new ImportJob(app(env), alertChannel(env));

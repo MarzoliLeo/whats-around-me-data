@@ -18,6 +18,12 @@
 			"entrypoint": "EventImport"
 		}
 	],
+	"r2_buckets": [
+		{
+			"binding": "SOURCES",
+			"bucket_name": "whats-around-me-sources"
+		}
+	],
 	"kv_namespaces": [
 		{
 			"binding": "PAGES",

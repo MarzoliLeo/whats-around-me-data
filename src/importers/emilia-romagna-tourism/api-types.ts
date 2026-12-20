@@ -16,6 +16,8 @@ export interface ErtEvent {
   title: string;
   subtitle?: string | null;
   excerpt?: string | null;
+  /** The whole text, in HTML. */
+  description?: string | null;
   category?: ErtTaxonomyTerm[];
   target?: ErtTaxonomyTerm[];
   locations?: ErtLocation[];

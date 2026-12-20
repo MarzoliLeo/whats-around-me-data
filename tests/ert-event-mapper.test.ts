@@ -102,3 +102,24 @@ describe("ErtEventMapper.toImportedEvents", () => {
   });
 });
 
+describe("ErtEventMapper descriptions", () => {
+  const base = { id: 7, permalink: "https://example.com/e/7", scaduto: 0, status: 1, title: "Cibus", dates: { from: "2027-05-04", to: "2027-05-06" }, locations: [{ title: "Fiere di Parma", city: "Parma", lat: 44.8, lng: 10.3 }] };
+  const describe_ = (fields: object) => new ErtEventMapper().toImportedEvents({ ...base, ...fields } as never, undefined)[0].description;
+
+  it("takes the whole text with its paragraphs, not the excerpt cut in the middle of a word", () => {
+    const description = "<p><strong>Dal 4 al 6 maggio</strong>, a Parma.</p><p>La vetrina pi&ugrave; importante &amp; l&#8217;evento.</p>";
+    expect(describe_({ description, excerpt: "Dal 4 al 6 maggio, a Pa(...)", subtitle: "Salone" })).toBe("Dal 4 al 6 maggio, a Parma.\n\nLa vetrina più importante & l’evento.");
+  });
+
+  it("stops a long text at the end of a sentence", () => {
+    const sentence = "Una frase di prova lunga abbastanza. ";
+    const text = describe_({ description: `<p>${sentence.repeat(40)}</p>` }) ?? "";
+    expect(text.length).toBeLessThanOrEqual(1000);
+    expect(text.endsWith("abbastanza.…")).toBe(true);
+  });
+
+  it("falls back to the excerpt, then to the subtitle", () => {
+    expect(describe_({ excerpt: "Breve", subtitle: "Salone" })).toBe("Breve");
+    expect(describe_({ subtitle: "Salone" })).toBe("Salone");
+  });
+});

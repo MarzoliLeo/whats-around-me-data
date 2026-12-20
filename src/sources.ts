@@ -15,7 +15,7 @@ import { MUNICIPIUM_TERMS } from "./importers/municipium/municipium-permission";
 import { PageReader } from "./importers/municipium/page-reader";
 import type { PageStore } from "./importers/municipium/page-store";
 import { FairEventMapper } from "./importers/regional-fairs/fair-event-mapper";
-import fairs from "./importers/regional-fairs/fairs.json";
+import type { FairsArchive } from "./importers/regional-fairs/fairs-archive";
 import { REGION_TERMS, RegionalFairsImporter } from "./importers/regional-fairs/regional-fairs-importer";
 import towns from "./importers/regional-fairs/towns.json";
 import { WebsitePermission } from "./permission/website-permission";
@@ -23,7 +23,7 @@ import { WebsitePermission } from "./permission/website-permission";
 /** Recognisable to the sources, as public APIs ask. */
 const USER_AGENT = "whats-around-me-importers/1.0 (+https://whatsaroundme.app-factory.ch)";
 
-export function createImporters(pages: PageStore): Importer[] {
+export function createImporters(pages: PageStore, fairs: FairsArchive): Importer[] {
   const http = new FetchJsonFetcher(USER_AGENT);
   return [
     new EmiliaRomagnaTourismImporter(new ErtClient(http), new ErtEventMapper()),

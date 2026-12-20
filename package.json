@@ -10,7 +10,7 @@
     "dev": "wrangler dev --test-scheduled",
     "typecheck": "pnpm typegen && tsc --noEmit",
     "test": "vitest run",
-    "update:fairs": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/update-fairs.ts",
+    "update:fairs": "tsx scripts/update-fairs.ts",
     "deploy": "wrangler deploy",
     "logs:live": "wrangler tail --format pretty"
   },
@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "24.10.1",
+    "tsx": "^4.23.16",
     "typescript": "5.9.3",
     "vitest": "^3.2.7",
     "wrangler": "4.136.1"

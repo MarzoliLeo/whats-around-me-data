@@ -7,7 +7,8 @@ import { HttpError } from "../src/http/http-error";
 import type { PatientTextFetcher } from "../src/http/text-fetcher";
 import { FairEventMapper } from "../src/importers/regional-fairs/fair-event-mapper";
 import { readableTitle } from "../src/importers/regional-fairs/fair-title";
-import fairs from "../src/importers/regional-fairs/fairs.json";
+import type { FairsArchive } from "../src/importers/regional-fairs/fairs-archive";
+import type { PublishedFair } from "../src/importers/regional-fairs/fairs-page";
 import { fairUrl, parseFairsPage } from "../src/importers/regional-fairs/fairs-page";
 import { REGION_TERMS, RegionalFairsImporter } from "../src/importers/regional-fairs/regional-fairs-importer";
 import towns from "../src/importers/regional-fairs/towns.json";
@@ -16,6 +17,14 @@ import { WebsitePermission } from "../src/permission/website-permission";
 
 const REGION = "https://www.regione.emilia-romagna.it";
 const PAGE = readFileSync("tests/fixtures/regional-fairs/list.html", "utf8");
+/** Some lines of the real list of 2026-12-18 (the whole list is on R2), with every line of Rimini's Christmas fair. */
+const FAIRS: PublishedFair[] = JSON.parse(readFileSync("tests/fixtures/regional-fairs/fairs.json", "utf8"));
+const archive = (fairs: PublishedFair[] | null): FairsArchive => ({
+  load: async () => {
+    if (!fairs) throw new Error("missing");
+    return fairs;
+  },
+});
 const LICENCE =
   "<p>Gli altri contenuti sono rilasciati sotto licenza <a>Creative Commons Attribution 4.0</a> e possono essere riprodotti, per qualsiasi fine, anche commerciale</p>";
 
@@ -31,11 +40,11 @@ class FakeRegion implements PatientTextFetcher {
   }
 }
 
-function importer(pages: Record<string, string>, today = "2026-12-18") {
+function importer(pages: Record<string, string>, today = "2026-12-18", fairs: PublishedFair[] | null = FAIRS) {
   const website = new FakeRegion(pages);
   const permission = new WebsitePermission(website, "test-agent", REGION_TERMS);
   const now = () => new Date(`${today}T03:00:00Z`);
-  return { website, importer: new RegionalFairsImporter(permission, fairs, new FairEventMapper(towns), now) };
+  return { website, importer: new RegionalFairsImporter(permission, archive(fairs), new FairEventMapper(towns), now) };
 }
 
 describe("The saved page of the register", () => {
@@ -81,7 +90,7 @@ describe("Regional fairs", () => {
 
   it("gives valid events, each with its own id, in a known town", async () => {
     const events = await importer(open).importer.run();
-    expect(events.length).toBeGreaterThan(350);
+    expect(events.length).toBeGreaterThan(10);
     expect(new Set(events.map((event) => event.sourceId)).size).toBe(events.length);
     for (const event of events) importedEventSchema.parse(event);
   });
@@ -109,6 +118,10 @@ describe("Regional fairs", () => {
     const { website, importer: regional } = importer(open);
     await regional.run();
     expect(website.asked).toEqual([`${REGION}/robots.txt`, `${REGION}/note-legali`]);
+  });
+
+  it("fails, instead of removing every fair, when the list is missing from the archive", async () => {
+    await expect(importer(open, "2026-12-18", null).importer.run()).rejects.toThrow("missing");
   });
 
   it("stops when the licence is gone", async () => {

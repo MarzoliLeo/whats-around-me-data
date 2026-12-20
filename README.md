@@ -48,9 +48,20 @@ src/
 ├── alerts/                   issue GitHub o log
 └── http/                     fetch con User-Agent e tempo massimo; per i siti, una pausa tra le pagine
 tests/                        test con dati di esempio, senza rete
-scripts/update-fairs.ts       pagina delle fiere salvata a mano → fairs.json
+scripts/update-fairs.ts       pagina delle fiere salvata a mano → archivio R2 (pagina, note legali, fairs.json)
 docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 ```
+
+**Nomi** (decisi da Leo il 2026-12-18, sempre in inglese):
+
+| Nome | Cosa fa | Oggi |
+|---|---|---|
+| **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo |
+| **Site importer** | legge le pagine di un sito che lo permette | 35 Comuni |
+| **File importer** | legge un file salvato da una persona | fiere della Regione |
+| **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere |
+| **Out-of-date sources check** | alle 05:00 UTC cerca le fonti non aggiornate | tutte |
+| **Alert** | issue su GitHub, con email | tutte |
 
 **I Comuni** (`importers/municipium/`): molti Comuni comprano lo stesso sito già pronto (Municipium), quindi basta un
 importatore e un elenco di indirizzi (`municipalities.ts`). Ogni Comune è una fonte a sé: se uno si rompe gli altri
@@ -60,12 +71,16 @@ aggiungere un Comune: leggere le sue note legali, poi una riga in `municipalitie
 
 **Le fiere della Regione** (`importers/regional-fairs/`): il sito del registro è chiuso ai programmi, quindi nessun
 programma lo apre. Una persona salva la pagina dal browser e un comando ne ricava `fairs.json` (solo titolo, Comune e
-giorno); l'importatore legge quel file e ogni notte ricontrolla la licenza sul sito principale della Regione, che è
-aperto. L'elenco dà solo il giorno di inizio: l'app dice che cosa manca e rimanda alla scheda ufficiale. Le coordinate sono
+giorno). I file stanno nell'**archivio su Cloudflare R2** (bucket privato `whats-around-me-sources`, binding `SOURCES`),
+non nel repository né sul PC: per ogni salvataggio la pagina com'era, le note legali lette quel giorno e l'elenco
+`regional-fairs/fairs.json`, l'unico che l'importatore legge. Così si può sempre mostrare da dove viene l'elenco e con
+quale licenza. Ogni notte l'importatore ricontrolla prima la licenza sul sito principale della Regione, che è aperto. L'elenco dà solo il giorno di inizio: l'app dice che cosa manca e rimanda alla scheda ufficiale. Le coordinate sono
 quelle del centro del Comune (`towns.json`, OpenStreetMap). Per aggiornare l'elenco:
 
 1. nel browser aprire https://wwwservizi.regione.emilia-romagna.it/sagre/ris_ricerca_sagre.asp e salvare la pagina (Ctrl+S);
-2. `pnpm update:fairs "C:\...\pagina salvata.html"`, poi test, commit e push.
+2. `pnpm update:fairs "C:\...\pagina salvata.html"`: legge ogni riga, controlla che ogni fiera diventi un evento valido,
+   rilegge la licenza e carica i tre file su R2. Nessun commit: l'import della notte legge già il nuovo elenco;
+3. spostare nel Cestino la pagina salvata e la sua cartella `_files`: la copia che conta è su R2.
 
 **Come si controlla il permesso** (`permission/website-permission.ts`, a ogni import e prima di leggere gli eventi):
 1. `robots.txt` lascia leggere gli eventi ai programmi? Si ricontrolla per ogni singola pagina, e se chiede di andare
@@ -99,7 +114,7 @@ pnpm exec wrangler triggers deploy
 |---|---|
 | `pnpm dev` | Worker in locale su http://localhost:8787, con code simulate |
 | `pnpm test` | test (Vitest) |
-| `pnpm update:fairs "<pagina.html>"` | aggiorna l'elenco delle fiere da una pagina salvata a mano |
+| `pnpm update:fairs "<pagina.html>" [--local]` | carica su R2 l'elenco delle fiere da una pagina salvata a mano (`--local`: nell'R2 locale di `pnpm dev`) |
 | `pnpm typecheck` | controllo del TypeScript |
 | `pnpm run deploy` | pubblica il Worker a mano (`pnpm deploy` senza `run` è un altro comando di pnpm). Di solito non serve: un push su `main` lo pubblica (Workers Builds) |
 | `pnpm logs:live` | log online in tempo reale |
@@ -134,7 +149,8 @@ pnpm dev
 ```
 
 Nella tabella dei binding deve comparire `env.APP (whats-around-me#EventImport) ... [connected]`: il Worker ha
-trovato l'app. Se dice `[not connected]`, l'app nel terminale 1 non è partita.
+trovato l'app. Se dice `[not connected]`, l'app nel terminale 1 non è partita. L'R2 locale parte vuoto: senza
+`pnpm update:fairs "<pagina.html>" --local` la fonte `regional-fairs` fallisce (gli altri import non cambiano).
 
 **Terminale 3, i comandi.** Ogni comando risponde `Ran scheduled event`; il risultato si legge nel terminale 2.
 

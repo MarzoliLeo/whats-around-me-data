@@ -81,7 +81,7 @@ export class ErtEventMapper {
       sourceId: several ? `${raw.id}-${index + 1}` : String(raw.id),
       groupId: several ? String(raw.id) : null,
       title: raw.title.trim().slice(0, MAX_TITLE),
-      description: plainText(raw.subtitle, MAX_DESCRIPTION) ?? plainText(raw.excerpt, MAX_DESCRIPTION),
+      description: ErtEventMapper.description(raw),
       category: this.category(raw),
       firstDay: raw.dates.from,
       lastDay: raw.dates.to || raw.dates.from,
@@ -103,11 +103,19 @@ export class ErtEventMapper {
   private static translated(english: ErtEvent): TranslatedTexts | null {
     const texts: TranslatedTexts = {
       title: plainText(english.title, MAX_TITLE),
-      description: plainText(english.subtitle, MAX_DESCRIPTION) ?? plainText(english.excerpt, MAX_DESCRIPTION),
+      description: ErtEventMapper.description(english),
       url: english.permalink?.startsWith("http") ? english.permalink : null,
       openingHours: plainText(english.times?.friendly_text, 300),
     };
     return Object.values(texts).some((value) => value !== null) ? texts : null;
+  }
+
+  /**
+   * The whole text when there is one: the excerpt stops after ~200 characters with "(...)", in the middle of a word.
+   * Then the excerpt, then the subtitle (a tagline, as in "Salone Internazionale dell'Alimentazione").
+   */
+  private static description(raw: ErtEvent): string | null {
+    return articleText(raw.description, MAX_DESCRIPTION) ?? plainText(raw.excerpt, MAX_DESCRIPTION) ?? plainText(raw.subtitle, MAX_DESCRIPTION);
   }
 
   private category(raw: ErtEvent): EventCategory {
@@ -127,6 +135,33 @@ function daysBetween(from: string, to: string): number {
 
 function positive(value: number | null | undefined): number | null {
   return value && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/**
+ * An HTML article as plain text that keeps its paragraphs (one empty line between them). Longer than `max`, it stops
+ * at the end of the last whole sentence that fits, followed by "…".
+ */
+function articleText(html: string | null | undefined, max: number): string | null {
+  const paragraphs = decodeEntities((html ?? "").replace(/<\/(p|div|h\d|li)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, ""))
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const text = paragraphs.join("\n\n");
+  if (text.length === 0) return null;
+  if (text.length <= max) return text;
+  const room = text.slice(0, max - 1);
+  const sentenceEnd = Math.max(room.lastIndexOf(". "), room.lastIndexOf(".\n"));
+  return `${(sentenceEnd > max / 2 ? room.slice(0, sentenceEnd + 1) : room).trimEnd()}…`;
+}
+
+/** The entities the source writes: &amp;, &nbsp;, &#8217; and the like. */
+function decodeEntities(text: string): string {
+  const named: Record<string, string> = { amp: "&", nbsp: " ", quot: '"', apos: "'", lt: "<", gt: ">", egrave: "è", eacute: "é", agrave: "à", ograve: "ò", ugrave: "ù", igrave: "ì" };
+  return text.replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, (entity, code: string) => {
+    if (code.startsWith("#x") || code.startsWith("#X")) return String.fromCodePoint(Number.parseInt(code.slice(2), 16));
+    if (code.startsWith("#")) return String.fromCodePoint(Number(code.slice(1)));
+    return named[code.toLowerCase()] ?? entity;
+  });
 }
 
 /** Strips HTML tags and extra whitespace, cut to `max` characters; null for empty text. */
