@@ -10,21 +10,22 @@ export interface PublishedTerms {
   /** The page a program needs to open: robots.txt must allow it. */
   pathToRead: string;
   legalNotesPath: string;
-  /** The sentence that names the licence. */
-  licence: RegExp;
+  /** The words that name the licence and allow commercial use: every one must still be there. */
+  wording: RegExp[];
 }
+
+/** How Italian public bodies write that CC BY contents can be used commercially too. */
+export const EVEN_COMMERCIAL = /per qualsiasi fine,? anche commerciale/i;
 
 /**
  * Checks, before every import, that a website still allows what we do:
  * - robots.txt lets a program read the page we need;
- * - the legal notes still publish the contents under CC BY 4.0, "for any purpose, even commercial".
+ * - the legal notes still publish the contents under the licence a person read there, commercial use included.
  * If either is missing nothing is read. A website that does not answer is a normal failure instead.
  * Returns which other pages may be opened: the legal notes speak only for this website, and robots.txt can close a
  * single page. If robots.txt asks for a longer pause between requests, it is respected from here on.
  */
 export class WebsitePermission {
-  private static readonly COMMERCIAL_USE = /per qualsiasi fine,? anche commerciale/i;
-
   constructor(
     private readonly http: PatientTextFetcher,
     private readonly userAgent: string,
@@ -41,8 +42,8 @@ export class WebsitePermission {
 
     const notesUrl = `${website}${this.terms.legalNotesPath}`;
     const notes = parse((await this.readIfPresent(notesUrl)) ?? "").textContent.replace(/\s+/g, " ");
-    if (!this.terms.licence.test(notes) || !WebsitePermission.COMMERCIAL_USE.test(notes)) {
-      throw new PermissionDeniedError(`${notesUrl} does not state the CC BY 4.0 licence with commercial use`);
+    if (!this.terms.wording.every((words) => words.test(notes))) {
+      throw new PermissionDeniedError(`${notesUrl} no longer states the licence we rely on, with commercial use`);
     }
 
     return (url) => {

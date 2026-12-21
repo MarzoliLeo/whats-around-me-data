@@ -23,6 +23,8 @@ export class PoliteTextFetcher implements PatientTextFetcher {
   constructor(
     private readonly userAgent: string,
     private pauseMs: number = PoliteTextFetcher.PAUSE_MS,
+    /** For an API with a key: sent as a header, so it never ends in an address, an error or a log. */
+    private readonly apiKey: string | null = null,
   ) {}
 
   waitAtLeast(milliseconds: number): void {
@@ -34,7 +36,11 @@ export class PoliteTextFetcher implements PatientTextFetcher {
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     this.nextAllowedAt = Date.now() + this.pauseMs;
     const response = await fetch(url, {
-      headers: { "User-Agent": this.userAgent, Accept: "text/html,text/plain" },
+      headers: {
+        "User-Agent": this.userAgent,
+        Accept: this.apiKey ? "application/json" : "text/html,text/plain",
+        ...(this.apiKey && { Authorization: `Bearer ${this.apiKey}` }),
+      },
       signal: AbortSignal.timeout(PoliteTextFetcher.TIMEOUT_MS),
     });
     if (!response.ok) throw new HttpError(url, response.status);

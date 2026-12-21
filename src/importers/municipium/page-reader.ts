@@ -1,4 +1,4 @@
-import { parsePeriod } from "./italian-dates";
+import { parsePeriod } from "../../text/italian-dates";
 import type { MunicipiumClient } from "./municipium-client";
 import type { PublishedEvent } from "./municipium-event-mapper";
 import type { EventCard } from "./municipium-pages";

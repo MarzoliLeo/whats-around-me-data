@@ -1,9 +1,10 @@
 import type { Admission, EventCategory, ImportedEvent } from "whats-around-me-event-contract";
 
 import { slug } from "../../text/slug";
-import { daysOf, parsePeriod, type DayPeriod } from "./italian-dates";
+import { daysOf, parsePeriod, type DayPeriod } from "../../text/italian-dates";
 import type { Municipality } from "./municipalities";
-import type { Coordinates, PlaceQuery } from "../../places/known-places";
+import type { PlaceQuery } from "../../places/known-places";
+import type { LocatedPlaces } from "../../places/locate-places";
 import type { EventCard, EventPage, EventPlace } from "./municipium-pages";
 
 /** A card of the list together with its page. */
@@ -24,9 +25,6 @@ interface Occurrence extends PublishedEvent {
   period: DayPeriod;
   place: MappedPlace;
 }
-
-/** Coordinates found for places written without a map, by the text of their query (KnownPlaces). */
-export type LocatedPlaces = ReadonlyMap<string, Coordinates | null>;
 
 /** Translates the events of one municipality into the shared contract. Pure: no I/O. */
 export class MunicipiumEventMapper {

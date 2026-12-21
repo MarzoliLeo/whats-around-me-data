@@ -45,7 +45,7 @@ export default {
 
 /** Every source, with the stores Cloudflare gives them: KV for the municipal pages and places, R2 for the fairs. */
 function importers(env: Env) {
-  return createImporters(new KvPageStore(env.PAGES), new R2FairsArchive(env.SOURCES), new KvKnownPlaces(env.PAGES));
+  return createImporters(new KvPageStore(env.PAGES), new R2FairsArchive(env.SOURCES), new KvKnownPlaces(env.PAGES), env.EVENTFROG_API_KEY ?? "");
 }
 
 function createJob(env: Env): ImportJob {

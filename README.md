@@ -50,6 +50,7 @@ src/
 ├── alerts/                   issue GitHub o log
 └── http/                     fetch con User-Agent e tempo massimo; per i siti, una pausa tra le pagine
 tests/                        test con dati di esempio, senza rete
+scripts/save-licences.ts      salva la pagina della licenza di ogni fonte (elenco in licence-pages.ts)
 scripts/update-fairs.ts       pagina delle fiere salvata a mano → archivio R2 (pagina, note legali, fairs.json)
 docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 ```
@@ -58,10 +59,10 @@ docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 
 | Nome | Cosa fa | Oggi |
 |---|---|---|
-| **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo |
+| **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo, Agenda culturale del Cantone Ticino, Eventfrog |
 | **Site importer** | legge le pagine di un sito che lo permette | 35 Comuni |
 | **File importer** | legge un file salvato da una persona | fiere della Regione |
-| **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere |
+| **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere, Agenda culturale, Eventfrog |
 | **Out-of-date sources check** | alle 05:00 UTC cerca le fonti non aggiornate | tutte |
 | **Alert** | issue su GitHub, con email | tutte |
 | **Find event place locator** | alle 05:00 UTC cerca su Nominatim i luoghi scritti senza mappa | Comuni |
@@ -97,8 +98,10 @@ prima lettura delle note la fa sempre una persona.
 **Pagine già lette** (`page-reader.ts`, memoria in Cloudflare KV): l'elenco si legge ogni notte, la pagina di un evento
 solo se è nuovo, se l'elenco mostra qualcosa di diverso, se comincia entro 3 giorni o se è passata una settimana.
 
+**Chiavi**: `EVENTFROG_API_KEY` in locale sta in `.dev.vars`, online è un segreto del Worker (`pnpm exec wrangler secret put EVENTFROG_API_KEY`). Va in un header della richiesta, mai nell'indirizzo: così non finisce nei log.
+
 **Aggiungere una fonte**: una cartella in `src/importers/` con una classe che implementa `Importer`, una riga in
-`src/sources.ts`, il controllo del permesso, una riga in `docs/sources.md`, i test del mapper. Prima l'API o un feed; lo scraping solo se non c'è
+`src/sources.ts`, il controllo del permesso, la pagina della licenza in `scripts/licence-pages.ts` (poi `pnpm save:licences`), una riga in `docs/sources.md`, i test del mapper. Prima l'API o un feed; lo scraping solo se non c'è
 altro.
 
 ## Importare subito
@@ -118,6 +121,7 @@ pnpm exec wrangler triggers deploy
 | `pnpm dev` | Worker in locale su http://localhost:8787, con code simulate |
 | `pnpm test` | test (Vitest) |
 | `pnpm update:fairs "<pagina.html>" [--local]` | carica su R2 l'elenco delle fiere da una pagina salvata a mano (`--local`: nell'R2 locale di `pnpm dev`) |
+| `pnpm save:licences` | salva le pagine delle licenze, con data e impronta SHA-256, nel repository privato `app-factory` (`docs/sources/licences`): la prova di cosa ci era permesso |
 | `pnpm typecheck` | controllo del TypeScript |
 | `pnpm run deploy` | pubblica il Worker a mano (`pnpm deploy` senza `run` è un altro comando di pnpm). Di solito non serve: un push su `main` lo pubblica (Workers Builds) |
 | `pnpm logs:live` | log online in tempo reale |

@@ -39,7 +39,7 @@ for (const event of events) importedEventSchema.parse(event);
 
 const notes = await fetch(LEGAL_NOTES_URL, { headers: { "User-Agent": USER_AGENT } });
 const notesHtml = await notes.text();
-if (!notes.ok || !REGION_TERMS.licence.test(notesHtml)) throw new Error(`The licence is no longer in ${LEGAL_NOTES_URL}: nothing uploaded`);
+if (!notes.ok || !REGION_TERMS.wording[0].test(notesHtml)) throw new Error(`The licence is no longer in ${LEGAL_NOTES_URL}: nothing uploaded`);
 
 const folder = mkdtempSync(join(tmpdir(), "fairs-"));
 const list = join(folder, "fairs.json");

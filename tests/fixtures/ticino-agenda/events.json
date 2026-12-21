@@ -1,0 +1,409 @@
+[
+ {
+  "evento": [
+   {
+    "id": "110695",
+    "titolo": "Eric Waddell & The Abundant Life Singers",
+    "sottotitolo": "Gospel di Natale",
+    "descrizione": "<p>Torna il tradizionale concerto di Natale con uno dei cori pi&ugrave; apprezzati degli Stati Uniti: <em>Eric Waddell &amp; The Abundant Life Singers,</em> formazione capace di trasformare ogni esibizione in una vera festa collettiva, porta in scena l&rsquo;energia travolgente del gospel contemporaneo americano.</p>",
+    "luogo": "Sala teatro LAC, Piazza Bernardino Luini 6",
+    "npa": "6900",
+    "localita": "Lugano",
+    "fonte": null,
+    "organizzatore": "Lugano Arte e Cultura LAC"
+   }
+  ],
+  "tipologia": [
+   {
+    "descrizione_tipologia": "Concerto"
+   }
+  ],
+  "ambiti": [
+   {
+    "descrizione_ambito": "Musica"
+   }
+  ],
+  "caratteristiche": [
+   {
+    "id": "15",
+    "descrizione_caratteristica": "Evento accessibile"
+   },
+   {
+    "id": "11",
+    "descrizione_caratteristica": "Evento serale"
+   }
+  ],
+  "tag": [
+   {
+    "id": "18",
+    "descrizione": "Accessibile con AGcultura"
+   }
+  ],
+  "appuntamenti": [
+   {
+    "data_inizio": "lunedì 21 dicembre 2026",
+    "ora_inizio": "18:00",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "lunedì 21 dicembre 2026",
+    "ora_inizio": "20:30",
+    "data_fine": null,
+    "ora_fine": null
+   }
+  ],
+  "url_evento": [
+   {
+    "url": "https://www.luganolac.ch/it/lac/programma/evento~lac~26-27~s~gospel~.html"
+   }
+  ],
+  "immagine": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/immagini/1796207765.jpg",
+  "allegato": [],
+  "operatore": [
+   {
+    "id": "968",
+    "nome": "Lugano Arte e Cultura LAC"
+   }
+  ]
+ },
+ {
+  "evento": [
+   {
+    "id": "110368",
+    "titolo": "Coro della Radiotelevisione svizzera",
+    "sottotitolo": "Concerto per i 90 anni del Coro RSI, omaggio a Edwin Loehrer. Concerti spirituali",
+    "descrizione": "<p>Luned&igrave; 21 dicembre &egrave; in programma il sesto <em>Concerto spirituale</em> stagionale. Si tratta di un concerto natalizio straordinario, protagonista il Coro della RSI, accompagnato da un ensemble strumentale e diretto da Diego Fasolis. La storica compagine festeggia nell&rsquo;occasione il novantesimo anniversario della sua fondazione, eseguendo la Lauda per la Nativit&agrave; del Signore di Ottorino Respighi, gi&agrave; in programma in occasione del primissimo concerto del Coro RSI, sotto la guida di Edwin Loehrer.</p>",
+    "luogo": "Chiesa di S. Maria degli Angioli, Piazza Bernardino Luini",
+    "npa": "6900",
+    "localita": "Lugano",
+    "fonte": null,
+    "organizzatore": "Parrocchia di S. Maria degli Angioli"
+   }
+  ],
+  "tipologia": [
+   {
+    "descrizione_tipologia": "Concerto"
+   }
+  ],
+  "ambiti": [
+   {
+    "descrizione_ambito": "Musica"
+   }
+  ],
+  "caratteristiche": [
+   {
+    "id": "12",
+    "descrizione_caratteristica": "Evento gratuito"
+   },
+   {
+    "id": "11",
+    "descrizione_caratteristica": "Evento serale"
+   }
+  ],
+  "tag": [],
+  "appuntamenti": [
+   {
+    "data_inizio": "lunedì 21 dicembre 2026",
+    "ora_inizio": "19:30",
+    "data_fine": null,
+    "ora_fine": "21:00"
+   }
+  ],
+  "url_evento": [
+   {
+    "url": "https://santamariadegliangioli.ch/"
+   }
+  ],
+  "immagine": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/immagini/1794819418.jpg",
+  "allegato": [
+   {
+    "url": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/allegati/3wahaB8dg6TRm9waOoOexzKD2e3hayK31oULaFOe.pdf",
+    "nome_file": "1796982356_locandinaconcertinatale.pdf"
+   }
+  ],
+  "operatore": [
+   {
+    "id": null,
+    "nome": "Parrocchia di S. Maria degli Angioli"
+   }
+  ]
+ },
+ {
+  "evento": [
+   {
+    "id": "109788",
+    "titolo": "Aline d'Auria",
+    "sottotitolo": "Mai più, tra poco, spesso, un tempo",
+    "descrizione": "<p>In <em>Mai pi&ugrave;, tra poco, spesso, un tempo,</em> Aline d&rsquo;Auria propone dapprima una serie di immagini di Donetta da lei selezionate: volti e corpi di donne in posa davanti all&rsquo;obiettivo del fotografo. Un modo per evidenziare una situazione che fino a poco tempo fa costituiva quasi sempre la norma: l&rsquo;uomo che da dietro l&rsquo;apparecchio inquadra una figura femminile.</p>",
+    "luogo": "Casa Rotonda",
+    "npa": "6711",
+    "localita": "Corzoneso",
+    "fonte": null,
+    "organizzatore": "Fondazione Archivio fotografico Donetta"
+   }
+  ],
+  "tipologia": [
+   {
+    "descrizione_tipologia": "Mostra temporanea/Installazione"
+   }
+  ],
+  "ambiti": [
+   {
+    "descrizione_ambito": "Arti visive"
+   }
+  ],
+  "caratteristiche": [
+   {
+    "id": "12",
+    "descrizione_caratteristica": "Evento gratuito"
+   }
+  ],
+  "tag": [],
+  "appuntamenti": [
+   {
+    "data_inizio": "sabato 24 ottobre 2026",
+    "ora_inizio": null,
+    "data_fine": "sabato 12 dicembre 2026",
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "sabato 13 marzo 2027",
+    "ora_inizio": null,
+    "data_fine": "domenica 23 maggio 2027",
+    "ora_fine": null
+   }
+  ],
+  "url_evento": [
+   {
+    "url": "https://archiviodonetta.ch/"
+   }
+  ],
+  "immagine": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/immagini/1791799781.jpg",
+  "allegato": [],
+  "operatore": [
+   {
+    "id": "200",
+    "nome": "Fondazione Archivio fotografico Donetta"
+   }
+  ]
+ },
+ {
+  "evento": [
+   {
+    "id": "110568",
+    "titolo": "Fulvio Bernardini-Fuber",
+    "sottotitolo": "MiniPop Experience e la pittura del '900 fa quadrato",
+    "descrizione": "<p>L&rsquo;Art Gallery di Marco Lucchetti presenta opere digitali certificate che trasformano l&rsquo;arte in un&rsquo;esperienza interattiva. In mostra anche grandi opere del Novecento: da Frida Kahlo a Vincent Van Gogh, da Salvador Dal&iacute; a Andy Warhol, fino a Jean-Michel Basquiat e Roy Lichtenstein. Un percorso tra arte classica e contemporanea, con opere iconiche reinterpretate attraverso nuove tecnologie.</p>",
+    "luogo": "Marco Lucchetti Art Gallery, Via Cattedrale 3",
+    "npa": "6900",
+    "localita": "Lugano",
+    "fonte": null,
+    "organizzatore": "Marco Lucchetti Art Gallery"
+   }
+  ],
+  "tipologia": [
+   {
+    "descrizione_tipologia": "Mostra temporanea/Installazione"
+   }
+  ],
+  "ambiti": [
+   {
+    "descrizione_ambito": "Arti visive"
+   }
+  ],
+  "caratteristiche": [
+   {
+    "id": "15",
+    "descrizione_caratteristica": "Evento accessibile"
+   },
+   {
+    "id": "12",
+    "descrizione_caratteristica": "Evento gratuito"
+   }
+  ],
+  "tag": [],
+  "appuntamenti": [
+   {
+    "data_inizio": "venerdì 27 novembre 2026",
+    "ora_inizio": null,
+    "data_fine": "sabato 23 gennaio 2027",
+    "ora_fine": null
+   }
+  ],
+  "url_evento": [
+   {
+    "url": "https://marcolucchettiartgallery.ch/"
+   }
+  ],
+  "immagine": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/immagini/1795767283.png",
+  "allegato": [],
+  "operatore": [
+   {
+    "id": "1461",
+    "nome": "Marco Lucchetti Art Gallery"
+   }
+  ]
+ },
+ {
+  "evento": [
+   {
+    "id": "110769",
+    "titolo": "Le assicurazioni sociali sono davvero uguali per tutti? Come orientarsi nei casi concreti",
+    "sottotitolo": "Webinar con Nora Jardini Croci-Torti e Spartaco Greppi",
+    "descrizione": "<p>Il webinar approfondisce il rapporto tra mercato del lavoro e sistema delle assicurazioni sociali in Svizzera, analizzando come condizioni professionali e personali, quali part-time, lavoro indipendente e interruzioni di carriera, possano influenzare diritti e prestazioni. Le relatrici e i relatori illustreranno inoltre come individuare eventuali lacune di copertura e orientarsi tra le diverse forme di protezione sociale.</p>",
+    "luogo": null,
+    "npa": "0",
+    "localita": "Online",
+    "fonte": null,
+    "organizzatore": "Scuola universitaria professionale della Svizzera italiana SUPSI"
+   }
+  ],
+  "tipologia": [
+   {
+    "descrizione_tipologia": "Conferenza/Convegno"
+   }
+  ],
+  "ambiti": [
+   {
+    "descrizione_ambito": "Scienze politiche, economiche e sociali "
+   }
+  ],
+  "caratteristiche": [
+   {
+    "id": "15",
+    "descrizione_caratteristica": "Evento accessibile"
+   },
+   {
+    "id": "12",
+    "descrizione_caratteristica": "Evento gratuito"
+   }
+  ],
+  "tag": [],
+  "appuntamenti": [
+   {
+    "data_inizio": "giovedì 28 gennaio 2027",
+    "ora_inizio": "12:00",
+    "data_fine": null,
+    "ora_fine": "13:00"
+   }
+  ],
+  "url_evento": [
+   {
+    "url": "https://www.supsi.ch/le-assicurazioni-sociali-sono-davvero-uguali-per-tutti-come-orientarsi-nei-casi-concreti"
+   }
+  ],
+  "immagine": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/immagini/1796397785.png",
+  "allegato": [],
+  "operatore": [
+   {
+    "id": "1496",
+    "nome": "Scuola universitaria professionale della Svizzera italiana SUPSI"
+   }
+  ]
+ },
+ {
+  "evento": [
+   {
+    "id": "109618",
+    "titolo": "Senza Confini",
+    "sottotitolo": "La meraviglia dell’errare",
+    "descrizione": "<p><em>La meraviglia di errare</em> &egrave; la nuova rassegna teatrale dedicata a bambini, famiglie e scuole. Spettacoli e laboratori a Lugano, Chiasso e Como per coltivare emozioni, creativit&agrave; e riflessione. In programma <em>Pinocchio, Winnie The Pooh Ora abbiamo sei anni, Pimpa. Il Musical a Pois.</em>&nbsp;<strong>Per maggiori informazioni consultare il sito web o il pdf in allegato.</strong></p>",
+    "luogo": "Teatro Sociale, Via Bellini 3",
+    "npa": "22100",
+    "localita": "Como",
+    "fonte": null,
+    "organizzatore": "Associazione Teatro Pan"
+   }
+  ],
+  "tipologia": [
+   {
+    "descrizione_tipologia": "Festival/Rassegna"
+   }
+  ],
+  "ambiti": [
+   {
+    "descrizione_ambito": "Arti sceniche – Teatro "
+   }
+  ],
+  "caratteristiche": [
+   {
+    "id": "13",
+    "descrizione_caratteristica": "Evento per i più giovani (0-18)"
+   },
+   {
+    "id": "14",
+    "descrizione_caratteristica": "Evento per le scuole"
+   }
+  ],
+  "tag": [],
+  "appuntamenti": [
+   {
+    "data_inizio": "domenica  4 ottobre 2026",
+    "ora_inizio": "16:00",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "domenica 29 novembre 2026",
+    "ora_inizio": "16:00",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "domenica 13 dicembre 2026",
+    "ora_inizio": "16:00",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "domenica 13 dicembre 2026",
+    "ora_inizio": "18:30",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "sabato 30 gennaio 2027",
+    "ora_inizio": "16:00",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "sabato 13 febbraio 2027",
+    "ora_inizio": "16:00",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "sabato 13 febbraio 2027",
+    "ora_inizio": "20:30",
+    "data_fine": null,
+    "ora_fine": null
+   },
+   {
+    "data_inizio": "domenica  7 marzo 2027",
+    "ora_inizio": "16:00",
+    "data_fine": null,
+    "ora_fine": null
+   }
+  ],
+  "url_evento": [
+   {
+    "url": "http://www.teatro-pan.ch/"
+   }
+  ],
+  "immagine": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/immagini/1790930797.jpg",
+  "allegato": [
+   {
+    "url": "https://www4.ti.ch/fileadmin/DECS/DCSU/AC/OSSERVATORIO/agenda/data/sioc2019/eventi/allegati/RDrfsRNlp42mrThLqV4cR2RVhuozb3vfJHPcsBb7.pdf",
+    "nome_file": "locandina_web2026-2027.pdf"
+   }
+  ],
+  "operatore": [
+   {
+    "id": "90",
+    "nome": "Associazione Teatro Pan"
+   }
+  ]
+ }
+]

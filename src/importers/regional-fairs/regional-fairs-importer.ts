@@ -1,7 +1,7 @@
 import type { ImportedEvent } from "whats-around-me-event-contract";
 
 import type { Importer } from "../../importer";
-import type { PublishedTerms, WebsitePermission } from "../../permission/website-permission";
+import { EVEN_COMMERCIAL, type PublishedTerms, type WebsitePermission } from "../../permission/website-permission";
 import type { FairEventMapper } from "./fair-event-mapper";
 import type { FairsArchive } from "./fairs-archive";
 
@@ -11,7 +11,7 @@ const REGION_WEBSITE = "https://www.regione.emilia-romagna.it";
 export const REGION_TERMS: PublishedTerms = {
   pathToRead: "/note-legali",
   legalNotesPath: "/note-legali",
-  licence: /rilasciati sotto licenza Creative Commons Attribution 4\.0/i,
+  wording: [/rilasciati sotto licenza Creative Commons Attribution 4\.0/i, EVEN_COMMERCIAL],
 };
 
 /**

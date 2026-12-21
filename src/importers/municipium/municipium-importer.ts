@@ -4,9 +4,9 @@ import type { Importer } from "../../importer";
 import type { WebsitePermission } from "../../permission/website-permission";
 import type { Municipality } from "./municipalities";
 import type { MunicipiumClient } from "./municipium-client";
-import { MunicipiumEventMapper, type PublishedEvent } from "./municipium-event-mapper";
-import type { Coordinates } from "../../places/known-places";
+import { MunicipiumEventMapper } from "./municipium-event-mapper";
 import type { KnownPlaces } from "../../places/known-places";
+import { locatePlaces } from "../../places/locate-places";
 import type { PageReader } from "./page-reader";
 
 /**
@@ -32,21 +32,7 @@ export class MunicipiumImporter implements Importer {
     const cards = await this.client.listEvents(this.town.website);
     const useful = cards.filter((card) => MunicipiumEventMapper.isWorthReading(card) && mayOpen(card.url));
     const published = await this.pages.read(this.source, useful);
-    return this.mapper.toImportedEvents(this.town, published, await this.locate(published.map(({ page }) => page.place)));
-  }
-
-  /** The coordinates already found for places written without a map; the others are asked for (PlaceLocatorJob). */
-  private async locate(places: PublishedEvent["page"]["place"][]) {
-    const queries = new Map(places.flatMap((place) => {
-      const query = MunicipiumEventMapper.queryFor(this.town, place);
-      return query ? [[query.text, query] as const] : [];
-    }));
-    const located = new Map<string, Coordinates | null>();
-    for (const [text, query] of queries) {
-      const found = await this.places.find(query);
-      if (found === undefined) await this.places.ask(query);
-      else located.set(text, found);
-    }
-    return located;
+    const queries = published.flatMap(({ page }) => MunicipiumEventMapper.queryFor(this.town, page.place) ?? []);
+    return this.mapper.toImportedEvents(this.town, published, await locatePlaces(this.places, queries));
   }
 }
