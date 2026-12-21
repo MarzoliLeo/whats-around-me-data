@@ -113,13 +113,26 @@ describe("ErtEventMapper descriptions", () => {
 
   it("stops a long text at the end of a sentence", () => {
     const sentence = "Una frase di prova lunga abbastanza. ";
-    const text = describe_({ description: `<p>${sentence.repeat(40)}</p>` }) ?? "";
-    expect(text.length).toBeLessThanOrEqual(1000);
+    const text = describe_({ description: `<p>${sentence.repeat(130)}</p>` }) ?? "";
+    expect(text.length).toBeLessThanOrEqual(4000);
     expect(text.endsWith("abbastanza.…")).toBe(true);
   });
 
   it("falls back to the excerpt, then to the subtitle", () => {
     expect(describe_({ excerpt: "Breve", subtitle: "Salone" })).toBe("Breve");
     expect(describe_({ subtitle: "Salone" })).toBe("Salone");
+  });
+});
+
+describe("ErtEventMapper admission", () => {
+  it.each([
+    [{ type: 2, full_rate: "" }, { kind: "free", prices: null }],
+    [{ type: 1, full_rate: "", reduced_rate: "", gratuity: "" }, { kind: "paid", prices: null }],
+    [{ type: "1", full_rate: "€ 10", reduced_rate: "€ 8", gratuity: "fino a 5 anni" }, { kind: "paid", prices: "Intero: € 10; Ridotto: € 8; Gratuito: fino a 5 anni" }],
+    [{ type: 3 }, { kind: "partly-paid", prices: null }],
+    [{ type: 4, full_rate: "" }, null],
+    [null, null],
+  ])("reads %j", (ticketing, expected) => {
+    expect(ErtEventMapper.admission(ticketing)).toEqual(expected);
   });
 });

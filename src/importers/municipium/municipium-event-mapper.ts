@@ -1,4 +1,4 @@
-import type { EventCategory, ImportedEvent } from "whats-around-me-event-contract";
+import type { Admission, EventCategory, ImportedEvent } from "whats-around-me-event-contract";
 
 import { slug } from "../../text/slug";
 import { daysOf, parsePeriod, type DayPeriod } from "./italian-dates";
@@ -112,6 +112,7 @@ export class MunicipiumEventMapper {
       edition: null,
       suggestedCompany: ["everyone"],
       image: null,
+      admission: admissionOf(sorted),
       url: next.card.url,
       translations: {},
     };
@@ -162,4 +163,10 @@ function openingHours(occurrences: Occurrence[]): string | null {
     }),
   );
   return hours.size === 1 ? [...hours][0] : null;
+}
+
+/** Free or paid when every evening says the same; the municipality's own words are never taken. */
+function admissionOf(occurrences: Occurrence[]): Admission | null {
+  const [kind, ...others] = new Set(occurrences.map(({ page }) => page.admission));
+  return kind && others.length === 0 ? { kind, prices: null } : null;
 }

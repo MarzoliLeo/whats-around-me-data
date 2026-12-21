@@ -1,11 +1,12 @@
-import type { EventCategory, EventImage, ImportedEvent, SuggestedCompany, TranslatedTexts } from "whats-around-me-event-contract";
+import type { Admission, AdmissionKind, EventCategory, EventImage, ImportedEvent, SuggestedCompany, TranslatedTexts } from "whats-around-me-event-contract";
 
-import type { ErtAttachment, ErtEvent, ErtLocation } from "./api-types";
+import type { ErtAttachment, ErtEvent, ErtLocation, ErtTicketing } from "./api-types";
 
 type PlacedLocation = ErtLocation & { lat: number; lng: number };
 
 const MAX_TITLE = 300;
-const MAX_DESCRIPTION = 1000;
+const MAX_DESCRIPTION = 4000;
+const MAX_PRICES = 500;
 
 /** Translates one Emilia-Romagna Tourism event into the shared contract. Pure: no I/O. */
 export class ErtEventMapper {
@@ -32,6 +33,9 @@ export class ErtEventMapper {
     6003: ["couple"],
   };
 
+  /** Type 4 ("Vedi sito web") is left out: the source does not say. */
+  private static readonly ADMISSION_BY_TYPE: Readonly<Record<string, AdmissionKind>> = { 1: "paid", 2: "free", 3: "partly-paid" };
+
   /** A list of exactly two days this far apart is the start and end of a continuous event, not two dates. */
   private static readonly MAX_GAP_BETWEEN_TWO_DATES = 14;
 
@@ -51,6 +55,23 @@ export class ErtEventMapper {
     const onlyEnds = days.length === 2 && days[0] === dates.from && days[1] === dates.to;
     if (onlyEnds && daysBetween(dates.from, dates.to) > ErtEventMapper.MAX_GAP_BETWEEN_TWO_DATES) return [];
     return days;
+  }
+
+  /** Free or paid, with the prices as the source writes them. Null when it does not say. */
+  static admission(ticketing: ErtTicketing | null | undefined): Admission | null {
+    const kind = ErtEventMapper.ADMISSION_BY_TYPE[String(ticketing?.type ?? "")];
+    if (!ticketing || !kind) return null;
+    if (kind === "free") return { kind, prices: null };
+    const rates: [string, string | null | undefined][] = [
+      ["Intero", ticketing.full_rate],
+      ["Ridotto", ticketing.reduced_rate],
+      ["Gratuito", ticketing.gratuity],
+    ];
+    const written = rates.flatMap(([label, rate]) => {
+      const text = plainText(rate, MAX_PRICES);
+      return text ? [`${label}: ${text}`] : [];
+    });
+    return { kind, prices: plainText(written.join("; "), MAX_PRICES) };
   }
 
   /** The picture marked as primary, otherwise the first one. Only web addresses over https. */
@@ -94,6 +115,7 @@ export class ErtEventMapper {
       edition: ErtEventMapper.parseEdition(raw.title),
       suggestedCompany: this.company(raw),
       image: ErtEventMapper.cover(raw.attachments ?? []),
+      admission: ErtEventMapper.admission(raw.ticketing),
       url: raw.permalink,
       translations: translation ? { en: translation } : {},
     }));

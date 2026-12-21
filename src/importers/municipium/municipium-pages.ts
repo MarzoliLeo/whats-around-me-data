@@ -3,6 +3,9 @@
 // the pages do not say whose the photos are.
 
 import { parse, type HTMLElement } from "node-html-parser";
+import type { AdmissionKind } from "whats-around-me-event-contract";
+
+import { readAdmission } from "./admission";
 
 /** One card of the list of events. An event held on three separate evenings has three cards. */
 export interface EventCard {
@@ -28,6 +31,8 @@ export interface EventPage {
   /** "17:00", as published; null when missing. */
   startTime: string | null;
   endTime: string | null;
+  /** From the section "Costo": only free or paid, never its text. Null when missing or not clear. */
+  admission: AdmissionKind | null;
 }
 
 const NO_EVENTS = "non sono previsti eventi";
@@ -60,6 +65,7 @@ export function parseEventPage(html: string): EventPage {
     place: parsePlace(page, html),
     startTime: times.find((time) => time.includes("Inizio"))?.match(/\d{2}:\d{2}/)?.[0] ?? null,
     endTime: times.find((time) => time.includes("Fine"))?.match(/\d{2}:\d{2}/)?.[0] ?? null,
+    admission: readAdmission(textOf(page.querySelector("#costo")?.closest(".page-content")) ?? ""),
   };
 }
 

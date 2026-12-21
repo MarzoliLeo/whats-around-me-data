@@ -205,6 +205,7 @@ describe("Municipium pages", () => {
       },
       startTime: "17:00",
       endTime: "19:00",
+      admission: "free",
     });
   });
 });
@@ -213,7 +214,7 @@ describe("MunicipiumEventMapper", () => {
   const place = { venueName: "Teatro Diego Fabbri", address: "Corso Diaz, 47, Forlì", latitude: 44.2204, longitude: 12.0379 };
   const published = (title: string, when: string, page: Partial<PublishedEvent["page"]> = {}): PublishedEvent => ({
     card: { url: `${TOWN.website}/it/eventi/${encodeURIComponent(title)}`, title, when, kind: "Spettacolo teatrale" },
-    page: { place, startTime: "21:00", endTime: "23:00", ...page },
+    page: { place, startTime: "21:00", endTime: "23:00", admission: null, ...page },
   });
   const map = (...events: PublishedEvent[]) => new MunicipiumEventMapper().toImportedEvents(TOWN, events);
 

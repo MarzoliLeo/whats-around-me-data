@@ -23,8 +23,19 @@ export interface ErtEvent {
   locations?: ErtLocation[];
   times?: { friendly_text?: string | null };
   dates: { from: string; to: string; dates?: string[] };
+  ticketing?: ErtTicketing | null;
   /** Pictures; every event checked so far has one marked is_primary (the cover). */
   attachments?: ErtAttachment[] | null;
+}
+
+export interface ErtTicketing {
+  /** 1 paid, 2 free, 3 some parts paid, 4 "see the website". Sometimes a number, sometimes a string. */
+  type?: number | string | null;
+  /** Free text: "€ 10,00", "da 15 a 25 euro", "vedi sito Internet"; empty when missing. */
+  full_rate?: string | null;
+  reduced_rate?: string | null;
+  /** Who enters free: "bambini fino a 5 anni". */
+  gratuity?: string | null;
 }
 
 export interface ErtAttachment {

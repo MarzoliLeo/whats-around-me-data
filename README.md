@@ -64,7 +64,7 @@ docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 | **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere |
 | **Out-of-date sources check** | alle 05:00 UTC cerca le fonti non aggiornate | tutte |
 | **Alert** | issue su GitHub, con email | tutte |
-| **Place locator** (nome proposto, da confermare) | alle 05:00 UTC cerca su Nominatim i luoghi scritti senza mappa | Comuni |
+| **Find event place locator** | alle 05:00 UTC cerca su Nominatim i luoghi scritti senza mappa | Comuni |
 
 **I Comuni** (`importers/municipium/`): molti Comuni comprano lo stesso sito già pronto (Municipium), quindi basta un
 importatore e un elenco di indirizzi (`municipalities.ts`). Ogni Comune è una fonte a sé: se uno si rompe gli altri
