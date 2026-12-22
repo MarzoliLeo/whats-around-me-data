@@ -94,6 +94,11 @@ describe("Ticino cultural agenda", () => {
     expect(after).toMatchObject({ venueName: "Sala teatro LAC", address: "Piazza Bernardino Luini 6, Lugano", latitude: 45.9993, longitude: 8.9484 });
   });
 
+  it.each(["Centro città", "Nucleo storico", "Diversi luoghi"])("does not search %s on the map: it is the whole town", (luogo) => {
+    const [event] = EVENTS;
+    expect(AgendaEventMapper.queryFor({ ...event, evento: [{ ...event.evento[0], luogo }] })).toBeNull();
+  });
+
   it("stops when the licence is gone", async () => {
     const { importer } = importerWith({ terms: LICENCE.replace("BY-SA", "BY-NC") });
     await expect(importer.run()).rejects.toThrow(PermissionDeniedError);

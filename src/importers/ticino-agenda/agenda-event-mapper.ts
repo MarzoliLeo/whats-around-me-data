@@ -41,6 +41,9 @@ export class AgendaEventMapper {
 
   private static readonly STREET = /^(via|viale|piazza|piazzetta|piazzale|largo|riva|corso|contrada|salita|strada|stradone|vicolo|lungolago|quai|sentiero)\b/i;
 
+  /** Not a place that can be searched: a map would answer with some unrelated point ("Centro città" in Lugano, 4 km off). */
+  private static readonly WHOLE_TOWN = /^(centro|nucleo)( città| cittadino| storico| paese)?$|^(diversi|vari|varie|più) (luoghi|sedi|spazi)\b/i;
+
   /** Decided from the list alone, so the other events are not even read. */
   static isWorthReading(item: AgendaListItem): boolean {
     return item.tipologia !== AgendaEventMapper.PERMANENT;
@@ -54,7 +57,8 @@ export class AgendaEventMapper {
     const [{ luogo, localita, npa }] = raw.evento;
     const town = townOf(localita, npa);
     if (!town || !luogo?.trim()) return null;
-    const { street } = AgendaEventMapper.venueAndStreet(luogo);
+    const { venue, street } = AgendaEventMapper.venueAndStreet(luogo);
+    if (!street && AgendaEventMapper.WHOLE_TOWN.test(venue)) return null;
     return { text: `${street ?? luogo.trim()}, ${town.name}`, near: { latitude: town.latitude, longitude: town.longitude } };
   }
 
