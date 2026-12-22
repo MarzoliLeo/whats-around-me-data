@@ -33,13 +33,19 @@ function wrangler(args: string[]): string {
   return execFileSync("pnpm", ["exec", "wrangler", ...quoted], { cwd: appFolder, shell: windows, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-function query<T>(sql: string): T[] {
-  const file = join(work, `query-${Date.now()}.sql`);
-  writeFileSync(file, sql);
-  // With a file, Wrangler writes its progress before the JSON: the answer starts at the first line beginning with "[".
-  const output = wrangler(["d1", "execute", "DB", "--remote", "--json", "--file", file]);
+/** A read: with --command Wrangler answers with the rows (with --file only with a summary). */
+function read<T>(sql: string): T[] {
+  const output = wrangler(["d1", "execute", "DB", "--remote", "--json", "--command", sql]);
+  // Wrangler may write its progress first: the answer starts at the first line beginning with "[".
   const [result] = JSON.parse(output.slice(output.search(/^\[/m))) as { results: T[] }[];
   return result.results;
+}
+
+/** Writes from a file, so that the texts need no quoting for the shell. */
+function write(sql: string): void {
+  const file = join(work, "rows.sql");
+  writeFileSync(file, sql);
+  wrangler(["d1", "execute", "DB", "--remote", "--file", file]);
 }
 
 const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
@@ -101,7 +107,7 @@ function store(page: Downloaded): string {
 }
 
 try {
-  const saved = new Set(query<{ file_key: string }>("SELECT file_key FROM licence_proof").map((row) => row.file_key));
+  const saved = new Set(read<{ file_key: string }>("SELECT file_key FROM licence_proof").map((row) => row.file_key));
   const results = await Promise.allSettled(LICENCE_PAGES.map((page) => download(page, saved)));
   const rows: string[] = [];
   const failures: string[] = [];
@@ -115,7 +121,7 @@ try {
       failures.push(`NOT SAVED ${source}: ${error}`);
     }
   });
-  if (rows.length > 0) query(rows.join("\n"));
+  if (rows.length > 0) write(rows.join("\n"));
   failures.forEach((line) => console.error(line));
   const already = results.length - rows.length - failures.length;
   console.log(`${rows.length} saved, ${already} already saved today, ${failures.length} missing: R2 ${BUCKET}/licences and D1 licence_proof`);
