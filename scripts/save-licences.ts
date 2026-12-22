@@ -1,12 +1,17 @@
-// Saves the licence page of every source, as it is today: the proof of what we were allowed to do, and since when.
-// Usage: pnpm save:licences [folder]   (default: the private app-factory repository, beside this one)
-//   <folder>/<source>/<day>.html   the page's HTML; one already saved that day is never written again
-//   <folder>/register.csv          one line per page: source, day and time, address, words found, SHA-256 of the file
-// A page that no longer has the words we rely on, or that robots.txt closes to programs, is not saved: the command
-// says which one and ends with an error.
+// Saves the licence page of every source, as it is today, on Cloudflare: the proof of what we were allowed to do, and
+// since when. The pages belong to whoever wrote them, so they never enter this public repository.
+// Usage: pnpm save:licences [app folder]   (default: the private app-factory repository, beside this one)
+//   R2  whats-around-me-sources/licences/<page>/<day>.html   the page's HTML; one already saved that day is skipped
+//   D1  licence_proof (app database)                         one row per page: licence, day and time, address, words
+//                                                            found, SHA-256 of the file
+// Every file is read back from R2 and compared with its SHA-256 before its row is written. A page that no longer has
+// the words we rely on, or that robots.txt closes to programs, is not saved: the command says which one and ends with
+// an error. It uses the Wrangler login of this computer and the app's wrangler.jsonc, hence the app folder.
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { parse } from "node-html-parser";
@@ -17,8 +22,25 @@ import { RobotsRules } from "../src/permission/robots-rules";
 import { USER_AGENT } from "../src/sources";
 import { LICENCE_PAGES, type LicencePage } from "./licence-pages";
 
-const folder = process.argv[2] ?? join(process.cwd(), "..", "app-factory", "apps", "whats-around-me", "docs", "sources", "licences");
-const register = join(folder, "register.csv");
+const BUCKET = "whats-around-me-sources";
+const appFolder = process.argv[2] ?? join(process.cwd(), "..", "app-factory", "apps", "whats-around-me");
+const work = mkdtempSync(join(tmpdir(), "licences-"));
+
+/** Wrangler from the app folder. On Windows it runs through the shell, so every argument is quoted. */
+function wrangler(args: string[]): string {
+  const windows = process.platform === "win32";
+  const quoted = windows ? args.map((arg) => `"${arg}"`) : args;
+  return execFileSync("pnpm", ["exec", "wrangler", ...quoted], { cwd: appFolder, shell: windows, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+function query<T>(sql: string): T[] {
+  const file = join(work, `query-${Date.now()}.sql`);
+  writeFileSync(file, sql);
+  const [result] = JSON.parse(wrangler(["d1", "execute", "DB", "--remote", "--json", "--file", file])) as { results: T[] }[];
+  return result.results;
+}
+
+const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 async function robotsOf(http: PoliteTextFetcher, origin: string): Promise<RobotsRules> {
   try {
@@ -29,7 +51,7 @@ async function robotsOf(http: PoliteTextFetcher, origin: string): Promise<Robots
   }
 }
 
-/** The words as they are written in the page, for the register. */
+/** The words as they are written in the page. */
 function quote(html: string, { url, wording }: LicencePage): string {
   const text = parse(html).textContent.replace(/\s+/g, " ");
   return wording
@@ -41,31 +63,61 @@ function quote(html: string, { url, wording }: LicencePage): string {
     .join(" … ");
 }
 
-/** Its register line, or null if already saved today. One fetcher per website, so the pause between requests is too. */
-async function save(page: LicencePage): Promise<string | null> {
-  const savedAt = new Date().toISOString();
-  const file = `${page.source}/${savedAt.slice(0, 10)}.html`;
-  if (existsSync(join(folder, file))) return null;
+interface Downloaded {
+  page: LicencePage;
+  savedAt: Date;
+  key: string;
+  file: string;
+  words: string;
+  sha256: string;
+}
+
+/** Downloads and checks the page; null if already saved today. One fetcher per website, so the pause between requests is too. */
+async function download(page: LicencePage, saved: Set<string>): Promise<Downloaded | null> {
+  const savedAt = new Date();
+  const key = `licences/${page.source}/${savedAt.toISOString().slice(0, 10)}.html`;
+  if (saved.has(key)) return null;
   const http = new PoliteTextFetcher(USER_AGENT);
   const { origin, pathname } = new URL(page.url);
   if (!(await robotsOf(http, origin)).allows(pathname, USER_AGENT)) throw new Error(`${origin}/robots.txt closes ${pathname} to programs`);
   const html = await http.get(page.url);
   const words = quote(html, page);
-  mkdirSync(join(folder, page.source), { recursive: true });
-  writeFileSync(join(folder, file), html);
-  const sha256 = createHash("sha256").update(html).digest("hex");
-  return [page.source, savedAt, page.url, words, file, sha256].map((value) => `"${value.replaceAll('"', '""')}"`).join(",");
+  const file = join(work, `${page.source}.html`);
+  writeFileSync(file, html);
+  return { page, savedAt, key, file, words, sha256: createHash("sha256").update(html).digest("hex") };
 }
 
-mkdirSync(folder, { recursive: true });
-const results = await Promise.allSettled(LICENCE_PAGES.map(save));
-const lines = results.flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []));
-if (!existsSync(register)) writeFileSync(register, "source,saved_at,url,words,file,sha256\n");
-if (lines.length > 0) appendFileSync(register, `${lines.join("\n")}\n`);
+/** Uploads the file and reads it back: the row is written only for a copy that matches. Returns the row. */
+function store(page: Downloaded): string {
+  wrangler(["r2", "object", "put", `${BUCKET}/${page.key}`, "--file", page.file, "--content-type", "text/html", "--remote"]);
+  const copy = join(work, `${page.page.source}.copy.html`);
+  wrangler(["r2", "object", "get", `${BUCKET}/${page.key}`, "--file", copy, "--remote"]);
+  if (createHash("sha256").update(readFileSync(copy)).digest("hex") !== page.sha256) throw new Error(`the copy of ${page.key} on R2 differs`);
+  const texts = [page.page.licence, page.page.source, String(page.savedAt.getTime()), page.page.url, page.words, page.key, page.sha256];
+  const values = texts.map((value, index) => (index === 2 ? value : sqlText(value)));
+  return `INSERT INTO licence_proof (licence_id, page, saved_at, url, words, file_key, sha256) VALUES (${values.join(", ")});`;
+}
 
-results.forEach((result, index) => {
-  if (result.status === "rejected") console.error(`NOT SAVED ${LICENCE_PAGES[index].source}: ${result.reason}`);
-});
-const missing = results.filter((result) => result.status === "rejected").length;
-console.log(`${lines.length} saved, ${results.length - lines.length - missing} already saved today, ${missing} missing: ${folder}`);
-if (missing > 0) process.exitCode = 1;
+try {
+  const saved = new Set(query<{ file_key: string }>("SELECT file_key FROM licence_proof").map((row) => row.file_key));
+  const results = await Promise.allSettled(LICENCE_PAGES.map((page) => download(page, saved)));
+  const rows: string[] = [];
+  const failures: string[] = [];
+  results.forEach((result, index) => {
+    const source = LICENCE_PAGES[index].source;
+    if (result.status === "rejected") return void failures.push(`NOT SAVED ${source}: ${result.reason}`);
+    if (!result.value) return;
+    try {
+      rows.push(store(result.value));
+    } catch (error) {
+      failures.push(`NOT SAVED ${source}: ${error}`);
+    }
+  });
+  if (rows.length > 0) query(rows.join("\n"));
+  failures.forEach((line) => console.error(line));
+  const already = results.length - rows.length - failures.length;
+  console.log(`${rows.length} saved, ${already} already saved today, ${failures.length} missing: R2 ${BUCKET}/licences and D1 licence_proof`);
+  if (failures.length > 0) process.exitCode = 1;
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}
