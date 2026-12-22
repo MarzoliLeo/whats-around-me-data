@@ -60,10 +60,10 @@ docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 
 | Nome | Cosa fa | Oggi |
 |---|---|---|
-| **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo, Agenda culturale del Cantone Ticino, Eventfrog, Sagre e fiere della Lombardia |
-| **Site importer** | legge le pagine di un sito che lo permette | 35 Comuni dell'Emilia-Romagna, 112 della Lombardia |
+| **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo, Agenda culturale del Cantone Ticino, Eventfrog, Sagre e fiere della Lombardia, Open Data Hub (Alto Adige), 184 Comuni su OpenCity |
+| **Site importer** | legge le pagine di un sito che lo permette | 205 Comuni del Nord Italia su Municipium |
 | **File importer** | legge un file salvato da una persona | fiere della Regione |
-| **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere (Emilia-Romagna e Lombardia), Agenda culturale, Eventfrog |
+| **License check** | controlla licenza e `robots.txt` prima di importare | tutte tranne Emilia-Romagna Turismo |
 | **Out-of-date sources check** | alle 05:00 UTC cerca le fonti non aggiornate | tutte |
 | **Alert** | issue su GitHub, con email | tutte |
 | **Find event place locator** | alle 05:00 UTC cerca su Nominatim i luoghi scritti senza mappa | Comuni |
@@ -73,6 +73,13 @@ importatore e un elenco di indirizzi (`municipalities.ts`). Ogni Comune è una f
 continuano. Passi: permesso → elenco degli eventi → pagina di ogni evento (luogo e orario) → contratto. Le serate dello
 stesso spettacolo diventano un evento solo con più giorni; riunioni, corsi ed eventi annullati si saltano. Per
 aggiungere un Comune: leggere le sue note legali, poi una riga in `municipalities.ts`.
+
+**I Comuni su OpenCity** (`importers/opencity/`): stessa idea, ma la piattaforma offre un'API aperta, quindi bastano poche
+richieste per Comune. L'elenco è in `opencity-towns.ts`.
+
+**Eventfrog** (`importers/eventfrog/`) sono due fonti con lo stesso codice: `eventfrog` (Ticino, tutti gli eventi) e
+`eventfrog-switzerland` (il resto, solo ciò per cui si esce, nei prossimi due mesi). Le due pause insieme restano sotto le 30
+richieste al minuto dell'account.
 
 **Le fiere della Regione** (`importers/regional-fairs/`): il sito del registro è chiuso ai programmi, quindi nessun
 programma lo apre. Una persona salva la pagina dal browser e un comando ne ricava `fairs.json` (solo titolo, Comune e

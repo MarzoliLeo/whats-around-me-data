@@ -9,7 +9,7 @@ import { ErtClient } from "./importers/emilia-romagna-tourism/ert-client";
 import { ErtEventMapper } from "./importers/emilia-romagna-tourism/ert-event-mapper";
 import { EventfrogClient } from "./importers/eventfrog/eventfrog-client";
 import { EventfrogEventMapper } from "./importers/eventfrog/eventfrog-event-mapper";
-import { EVENTFROG_PAUSE_MS, EVENTFROG_TERMS, EventfrogImporter } from "./importers/eventfrog/eventfrog-importer";
+import { EVENTFROG_TERMS, EventfrogImporter, REST_OF_SWITZERLAND, TICINO, type EventfrogPart } from "./importers/eventfrog/eventfrog-importer";
 import { LombardyFairMapper } from "./importers/lombardy-fairs/lombardy-fair-mapper";
 import { LombardyFairsClient } from "./importers/lombardy-fairs/lombardy-fairs-client";
 import { LOMBARDY_TERMS, LombardyFairsImporter } from "./importers/lombardy-fairs/lombardy-fairs-importer";
@@ -20,6 +20,13 @@ import { MunicipiumImporter } from "./importers/municipium/municipium-importer";
 import { MUNICIPIUM_TERMS } from "./importers/municipium/municipium-permission";
 import { PageReader } from "./importers/municipium/page-reader";
 import type { PageStore } from "./importers/municipium/page-store";
+import { HubEventMapper } from "./importers/open-data-hub/hub-event-mapper";
+import { OpenDataHubClient } from "./importers/open-data-hub/open-data-hub-client";
+import { OPEN_DATA_HUB_PAUSE_MS, OPEN_DATA_HUB_TERMS, OpenDataHubImporter } from "./importers/open-data-hub/open-data-hub-importer";
+import { OpenCityClient } from "./importers/opencity/opencity-client";
+import { OpenCityEventMapper } from "./importers/opencity/opencity-event-mapper";
+import { OPENCITY_PAUSE_MS, OPENCITY_TERMS, OpenCityImporter } from "./importers/opencity/opencity-importer";
+import { OPENCITY_TOWNS, type OpenCityTown } from "./importers/opencity/opencity-towns";
 import { FairEventMapper } from "./importers/regional-fairs/fair-event-mapper";
 import type { FairsArchive } from "./importers/regional-fairs/fairs-archive";
 import { REGION_TERMS, RegionalFairsImporter } from "./importers/regional-fairs/regional-fairs-importer";
@@ -33,17 +40,6 @@ import type { KnownPlaces } from "./places/known-places";
 /** Recognisable to the sources, as public APIs ask. */
 export const USER_AGENT = "whats-around-me-importers/1.0 (+https://whatsaroundme.app-factory.ch)";
 
-/**
- * Sources ready but not imported yet, by the beginning of their name. Lombardy waits for the new illustrative images
- * (Leo, 2026-12-22): to start it, empty this list.
- */
-const ON_HOLD = ["lombardy-fairs", "municipium-lombardy-"];
-
-/** The sources to import and to watch every night. */
-export function activeSources(importers: Pick<Importer, "source">[]): string[] {
-  return importers.map(({ source }) => source).filter((source) => !ON_HOLD.some((start) => source.startsWith(start)));
-}
-
 export function createImporters(pages: PageStore, fairs: FairsArchive, places: KnownPlaces, eventfrogKey: string): Importer[] {
   const http = new FetchJsonFetcher(USER_AGENT);
   return [
@@ -55,20 +51,38 @@ export function createImporters(pages: PageStore, fairs: FairsArchive, places: K
       new AgendaEventMapper(),
       places,
     ),
-    new EventfrogImporter(
-      new WebsitePermission(new PoliteTextFetcher(USER_AGENT), USER_AGENT, EVENTFROG_TERMS),
-      new EventfrogClient(new PoliteTextFetcher(USER_AGENT, EVENTFROG_PAUSE_MS, eventfrogKey)),
-      new EventfrogEventMapper(),
-    ),
+    eventfrogImporter(TICINO, eventfrogKey),
+    eventfrogImporter(REST_OF_SWITZERLAND, eventfrogKey),
     openDataImporter(LOMBARDY_TERMS, (permission, portal) => new LombardyFairsImporter(permission, new LombardyFairsClient(portal), new LombardyFairMapper())),
+    new OpenDataHubImporter(
+      new WebsitePermission(new PoliteTextFetcher(USER_AGENT), USER_AGENT, OPEN_DATA_HUB_TERMS),
+      new OpenDataHubClient(new PoliteTextFetcher(USER_AGENT, OPEN_DATA_HUB_PAUSE_MS)),
+      new HubEventMapper(),
+    ),
+    ...OPENCITY_TOWNS.map((town) => openCityImporter(town, places)),
     ...MUNICIPALITIES.map((town) => municipiumImporter(town, pages, places)),
   ];
+}
+
+function eventfrogImporter(part: EventfrogPart, key: string): EventfrogImporter {
+  return new EventfrogImporter(
+    part,
+    new WebsitePermission(new PoliteTextFetcher(USER_AGENT), USER_AGENT, EVENTFROG_TERMS),
+    new EventfrogClient(new PoliteTextFetcher(USER_AGENT, part.pauseMs, key)),
+    new EventfrogEventMapper(part.covers),
+  );
 }
 
 /** The portal gives both the licence and the data: one fetcher, so its Crawl-delay counts for every request. */
 function openDataImporter(terms: PublishedTerms, create: (permission: WebsitePermission, portal: PoliteTextFetcher) => Importer): Importer {
   const portal = new PoliteTextFetcher(USER_AGENT);
   return create(new WebsitePermission(portal, USER_AGENT, terms), portal);
+}
+
+function openCityImporter(town: OpenCityTown, places: KnownPlaces): OpenCityImporter {
+  const http = new PoliteTextFetcher(USER_AGENT, OPENCITY_PAUSE_MS);
+  const permission = new WebsitePermission(http, USER_AGENT, OPENCITY_TERMS);
+  return new OpenCityImporter(town, permission, new OpenCityClient(http), new OpenCityEventMapper(), places);
 }
 
 /** One source per municipality: a website that fails or withdraws its permission does not stop the others. */

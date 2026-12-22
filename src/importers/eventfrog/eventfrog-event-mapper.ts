@@ -1,10 +1,9 @@
 import type { Admission, EventCategory, ImportedEvent } from "whats-around-me-event-contract";
 
-import { TICINO_TOWNS } from "../../places/ticino-towns";
 import { articleText, plainText } from "../../text/html-text";
 import { daysOf } from "../../text/italian-dates";
 import { slug } from "../../text/slug";
-import { isAnyTimeOfTheDay, periodOf } from "./eventfrog-schedule";
+import { isAnyTimeOfTheDay, periodOf } from "../../text/event-schedule";
 import type { EventfrogEvent, EventfrogLocation, EventfrogProgramme, EventfrogText } from "./eventfrog-types";
 
 type MappedLocation = EventfrogLocation & { lat: number; lng: number };
@@ -22,6 +21,7 @@ interface Occurrence {
 export class EventfrogEventMapper {
   /** By main rubric; what is not here is "other": courses, guided visits, trips, health, politics. */
   private static readonly CATEGORY_BY_MAIN_RUBRIC: Readonly<Record<number, EventCategory>> = {
+    901: "food-festival", // Eating and drinking
     903: "music", // Festivals: the others are in CATEGORY_BY_RUBRIC
     906: "family",
     907: "music",
@@ -56,7 +56,8 @@ export class EventfrogEventMapper {
    */
   private static readonly GAME_RUBRICS: ReadonlySet<number> = new Set([11, 1208]);
 
-  private static readonly TICINO_POSTCODES: ReadonlySet<string> = new Set(TICINO_TOWNS.map((town) => town.postcode));
+  /** `covers`: whether a place, by its postcode, belongs to this source. */
+  constructor(private readonly covers: (postcode: string) => boolean) {}
 
   /** The same title in the same place is one event with several days: Eventfrog lists every evening separately. */
   toImportedEvents({ events, locations, rubrics }: EventfrogProgramme): ImportedEvent[] {
@@ -66,16 +67,12 @@ export class EventfrogEventMapper {
     for (const event of events) {
       const location = locationById.get(event.locationIds[0]);
       const title = plainText(textOf(event.title), 300);
-      if (!title || !location || !EventfrogEventMapper.isInTicino(location) || !EventfrogEventMapper.isAnEvent(event)) continue;
+      if (!title || !location || !isOnTheMap(location) || !this.covers(location.zip ?? "") || !EventfrogEventMapper.isAnEvent(event)) continue;
       // A title with no Latin letters has no slug: then the event keeps its own id.
       const id = `${slug(title, 120) || event.id}--${location.id}`;
       groups.set(id, [...(groups.get(id) ?? []), { event, location, title }]);
     }
     return [...groups].map(([id, occurrences]) => EventfrogEventMapper.toEvent(id, occurrences, mainRubricOf));
-  }
-
-  private static isInTicino(location: EventfrogLocation): location is MappedLocation {
-    return EventfrogEventMapper.TICINO_POSTCODES.has(location.zip ?? "") && location.lat !== undefined && location.lng !== undefined;
   }
 
   private static isAnEvent(event: EventfrogEvent): boolean {
@@ -100,7 +97,7 @@ export class EventfrogEventMapper {
       days: sorted.length > 1 ? days : [],
       openingHours: onlyOne(periods.map(({ hours }) => hours)),
       venueName: plainText(textOf(next.locationAlias) ?? textOf(location.title), 300),
-      address: plainText([location.addressLine, location.city].filter(Boolean).join(", "), 500),
+      address: plainText(addressOf(location), 500),
       latitude: location.lat,
       longitude: location.lng,
       edition: null,
@@ -118,6 +115,10 @@ export class EventfrogEventMapper {
   }
 }
 
+function isOnTheMap(location: EventfrogLocation): location is MappedLocation {
+  return location.lat !== undefined && location.lng !== undefined;
+}
+
 /** Nearly every text is in one language only; with more, English is the most understood. */
 function textOf(text: EventfrogText | undefined): string | null {
   return text?.it || text?.en || text?.de || text?.fr || null;
@@ -131,4 +132,10 @@ function admissionOf(events: EventfrogEvent[]): Admission | null {
 /** The value when it is the same every time, otherwise null. */
 function onlyOne(values: (string | null)[]): string | null {
   return new Set(values).size === 1 ? values[0] : null;
+}
+
+/** Some addresses arrive with the word "null" where the street is missing ("8001, null"): only the known parts stay. */
+function addressOf({ addressLine, city }: EventfrogLocation): string {
+  const parts = (addressLine ?? "").split(",").map((part) => part.trim());
+  return [...parts.filter((part) => part !== "" && part !== "null"), city].filter(Boolean).join(", ");
 }

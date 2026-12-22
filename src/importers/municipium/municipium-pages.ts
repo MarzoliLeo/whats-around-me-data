@@ -5,7 +5,8 @@
 import { parse, type HTMLElement } from "node-html-parser";
 import type { AdmissionKind } from "whats-around-me-event-contract";
 
-import { readAdmission } from "./admission";
+import type { WrittenPlace } from "../../places/town-place";
+import { readAdmission } from "../../text/italian-admission";
 
 /** One card of the list of events. An event held on three separate evenings has three cards. */
 export interface EventCard {
@@ -17,17 +18,9 @@ export interface EventCard {
   kind: string | null;
 }
 
-export interface EventPlace {
-  venueName: string | null;
-  address: string | null;
-  /** Null when the page writes the place but draws no map (Cento: "Piazza Guercino"). */
-  latitude: number | null;
-  longitude: number | null;
-}
-
 export interface EventPage {
   /** Null when the municipality did not fill in the place. */
-  place: EventPlace | null;
+  place: WrittenPlace | null;
   /** "17:00", as published; null when missing. */
   startTime: string | null;
   endTime: string | null;
@@ -70,7 +63,7 @@ export function parseEventPage(html: string): EventPage {
 }
 
 /** Name and address are in the place card, the coordinates in the script that draws the map (not always there). */
-function parsePlace(page: HTMLElement, html: string): EventPlace | null {
+function parsePlace(page: HTMLElement, html: string): WrittenPlace | null {
   const [, latitude, longitude] = html.match(/'latitude':\s*(-?[\d.]+),\s*'longitude':\s*(-?[\d.]+)/) ?? [];
   const card = page.querySelector(".card-place");
   const venueName = textOf(card?.querySelector(".card-title"));

@@ -4,8 +4,8 @@ import { importedEventSchema } from "whats-around-me-event-contract";
 import type { PatientTextFetcher, TextFetcher } from "../src/http/text-fetcher";
 import { EventfrogClient } from "../src/importers/eventfrog/eventfrog-client";
 import { EventfrogEventMapper } from "../src/importers/eventfrog/eventfrog-event-mapper";
-import { EVENTFROG_TERMS, EventfrogImporter } from "../src/importers/eventfrog/eventfrog-importer";
-import { periodOf } from "../src/importers/eventfrog/eventfrog-schedule";
+import { EVENTFROG_TERMS, EventfrogImporter, REST_OF_SWITZERLAND, TICINO } from "../src/importers/eventfrog/eventfrog-importer";
+import { periodOf } from "../src/text/event-schedule";
 import type { EventfrogEvent, EventfrogLocation } from "../src/importers/eventfrog/eventfrog-types";
 import { PermissionDeniedError } from "../src/permission/permission-denied-error";
 import { WebsitePermission } from "../src/permission/website-permission";
@@ -15,7 +15,8 @@ import { WebsitePermission } from "../src/permission/website-permission";
 const TERMS = `<p>… zu nutzen und auf seiner Webseite wiederzugeben. … dürfen ausschliesslich im Zusammenhang und zur Ankündigung des entsprechenden Events genutzt werden.</p>`;
 
 const LUGANO: EventfrogLocation = { id: "1", title: { de: "Via Prova 1", en: null }, addressLine: "Via Prova 1", zip: "6900", city: "Lugano", lat: 46.005, lng: 8.956 };
-const ANDERMATT: EventfrogLocation = { ...LUGANO, id: "2", zip: "6490", city: "Andermatt" };
+// The word "null" for a missing street comes from Eventfrog.
+const ANDERMATT: EventfrogLocation = { ...LUGANO, id: "2", addressLine: "6490, null", zip: "6490", city: "Andermatt" };
 const RUBRICS = [{ id: 908, parentId: 0 }, { id: 80, parentId: 908 }, { id: 918, parentId: 0 }, { id: 245, parentId: 918 }, { id: 902, parentId: 0 }, { id: 11, parentId: 902 }];
 
 let nextId = 100;
@@ -51,9 +52,8 @@ class FakeEventfrog implements PatientTextFetcher {
   }
 }
 
-async function run(events: EventfrogEvent[]) {
-  const http = new FakeEventfrog(events);
-  const imported = await new EventfrogImporter(new WebsitePermission(http, "test-agent", EVENTFROG_TERMS), new EventfrogClient(http), new EventfrogEventMapper()).run();
+async function run(events: EventfrogEvent[], part = TICINO, http = new FakeEventfrog(events)) {
+  const imported = await new EventfrogImporter(part, new WebsitePermission(http, "test-agent", EVENTFROG_TERMS), new EventfrogClient(http), new EventfrogEventMapper(part.covers)).run();
   for (const one of imported) importedEventSchema.parse(one);
   return imported;
 }
@@ -111,28 +111,41 @@ describe("Eventfrog", () => {
     expect(free.admission).toBeNull();
   });
 
+  it("reads the rest of Switzerland apart: what people go out for in the next two months, without Ticino", async () => {
+    const http = new FakeEventfrog([event({}), event({ title: { de: "Dorffest" }, rubricId: 245, locationIds: ["2"] })]);
+    expect((await run([], REST_OF_SWITZERLAND, http)).map(({ title, address }) => [title, address])).toEqual([["Dorffest", "6490, Andermatt"]]);
+    const [list] = http.asked.filter(({ pathname }) => pathname.endsWith("/events"));
+    expect(list.searchParams.getAll("rubId")).toEqual(["908", "80", "918", "245"]);
+    expect(list.searchParams.get("to")).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(list.searchParams.has("lat")).toBe(false);
+  });
+
+  it("keeps the parts together under 30 requests a minute", () => {
+    expect(60_000 / TICINO.pauseMs + 60_000 / REST_OF_SWITZERLAND.pauseMs).toBeLessThanOrEqual(30);
+  });
+
   it("stops when the terms change", async () => {
     const http = new FakeEventfrog([event({})]);
     const changed: TextFetcher = { get: (url) => (url.endsWith("agb.html") ? Promise.resolve("<p>Neue Bedingungen</p>") : http.get(url)) };
     const permission = new WebsitePermission({ ...changed, waitAtLeast() {} }, "test-agent", EVENTFROG_TERMS);
-    await expect(new EventfrogImporter(permission, new EventfrogClient(http), new EventfrogEventMapper()).run()).rejects.toThrow(PermissionDeniedError);
+    await expect(new EventfrogImporter(TICINO, permission, new EventfrogClient(http), new EventfrogEventMapper(TICINO.covers)).run()).rejects.toThrow(PermissionDeniedError);
     expect(http.asked).toEqual([]);
   });
 });
 
 describe("EventfrogClient", () => {
-  const area = { latitude: 46.3, longitude: 8.85, radiusKm: 60 };
+  const search = TICINO.search();
   const many = Array.from({ length: 150 }, () => event({}));
 
   it("reads every page", async () => {
-    expect((await new EventfrogClient(new FakeEventfrog(many)).read(area)).events).toHaveLength(150);
+    expect((await new EventfrogClient(new FakeEventfrog(many)).read(search)).events).toHaveLength(150);
   });
 
   it("starts again when the list changes while it is read, and gives up if it never stops", async () => {
     const once = new FakeEventfrog(many, [151, 150]);
-    expect((await new EventfrogClient(once).read(area)).events).toHaveLength(150);
+    expect((await new EventfrogClient(once).read(search)).events).toHaveLength(150);
     const always = new FakeEventfrog(many, [150, 149, 148, 147, 146, 145]);
-    await expect(new EventfrogClient(always).read(area)).rejects.toThrow(/kept changing/);
+    await expect(new EventfrogClient(always).read(search)).rejects.toThrow(/kept changing/);
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readAdmission } from "../src/importers/municipium/admission";
+import { readAdmission } from "../src/text/italian-admission";
 
 describe("readAdmission", () => {
   it.each([

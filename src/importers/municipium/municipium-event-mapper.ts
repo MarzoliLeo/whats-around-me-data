@@ -3,22 +3,14 @@ import type { Admission, EventCategory, ImportedEvent } from "whats-around-me-ev
 import { slug } from "../../text/slug";
 import { daysOf, parsePeriod, type DayPeriod } from "../../text/italian-dates";
 import type { Municipality } from "./municipalities";
-import type { PlaceQuery } from "../../places/known-places";
 import type { LocatedPlaces } from "../../places/locate-places";
-import type { EventCard, EventPage, EventPlace } from "./municipium-pages";
+import { placeInTown, type MappedPlace } from "../../places/town-place";
+import type { EventCard, EventPage } from "./municipium-pages";
 
 /** A card of the list together with its page. */
 export interface PublishedEvent {
   card: EventCard;
   page: EventPage;
-}
-
-/** Where an event goes on the map: always coordinates, exact or the town's centre. */
-interface MappedPlace {
-  venueName: string | null;
-  address: string | null;
-  latitude: number;
-  longitude: number;
 }
 
 interface Occurrence extends PublishedEvent {
@@ -59,8 +51,6 @@ export class MunicipiumEventMapper {
   ]);
 
   private static readonly CANCELLED = /\b(annullat|rinviat|sospes)[oaie]\b/i;
-  /** An event further than this from the town has a wrong address. */
-  private static readonly MAX_DEGREES_FROM_TOWN = 0.35;
 
   /** Decided from the card alone, so the pages of the other events are not even read. */
   static isWorthReading(card: EventCard): boolean {
@@ -81,7 +71,7 @@ export class MunicipiumEventMapper {
     for (const { card, page } of published) {
       const period = parsePeriod(card.when);
       if (!period) continue;
-      const place = MunicipiumEventMapper.placeIn(town, page.place, located);
+      const place = placeInTown(town, page.place, located);
       // From the page, not from the map: the id stays the same when the coordinates are found later.
       const id = [slug(card.title, 120), slug(page.place?.venueName ?? "", 60)].filter(Boolean).join("--");
       groups.set(id, [...(groups.get(id) ?? []), { card, page, period, place }]);
@@ -114,38 +104,6 @@ export class MunicipiumEventMapper {
       url: next.card.url,
       translations: {},
     };
-  }
-
-  /**
-   * The place to search on the map when the page writes it without one, or with coordinates far from the town:
-   * "Piazza Guercino, Cento". Null when there is nothing written to search.
-   */
-  static queryFor(town: Municipality, place: EventPlace | null): PlaceQuery | null {
-    if (!place || MunicipiumEventMapper.isInTown(town, place)) return null;
-    const written = [place.venueName, place.address !== place.venueName ? place.address : null].filter(Boolean);
-    if (written.length === 0) return null;
-    return { text: [...written, town.name].join(", "), near: { latitude: town.latitude, longitude: town.longitude } };
-  }
-
-  /**
-   * The published place with its coordinates; otherwise the coordinates found from its name; otherwise only the town:
-   * then no venue is given, so the app says that distance and directions are approximate.
-   */
-  private static placeIn(town: Municipality, place: EventPlace | null, located: LocatedPlaces): MappedPlace {
-    if (place && MunicipiumEventMapper.isInTown(town, place)) return place as MappedPlace;
-    const query = MunicipiumEventMapper.queryFor(town, place);
-    const found = query ? located.get(query.text) : null;
-    if (place && found && MunicipiumEventMapper.isInTown(town, found)) {
-      const address = place.address && place.address !== place.venueName ? `${place.address}, ${town.name}` : town.name;
-      return { venueName: place.venueName ?? null, address, latitude: found.latitude, longitude: found.longitude };
-    }
-    return { venueName: null, address: town.name, latitude: town.latitude, longitude: town.longitude };
-  }
-
-  /** Coordinates given, and near the town: farther away the address is clearly wrong. */
-  private static isInTown(town: Municipality, { latitude, longitude }: { latitude: number | null; longitude: number | null }): boolean {
-    const near = (value: number | null, centre: number) => value !== null && Math.abs(value - centre) <= MunicipiumEventMapper.MAX_DEGREES_FROM_TOWN;
-    return near(latitude, town.latitude) && near(longitude, town.longitude);
   }
 }
 

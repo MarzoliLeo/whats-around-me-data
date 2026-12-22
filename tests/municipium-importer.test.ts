@@ -16,6 +16,7 @@ import { MUNICIPIUM_TERMS } from "../src/importers/municipium/municipium-permiss
 import { PageReader } from "../src/importers/municipium/page-reader";
 import type { PageStore, RememberedPages } from "../src/importers/municipium/page-store";
 import { PermissionDeniedError } from "../src/permission/permission-denied-error";
+import { queryInTown } from "../src/places/town-place";
 import { WebsitePermission } from "../src/permission/website-permission";
 
 const fixture = (name: string) => readFileSync(`tests/fixtures/municipium/${name}.html`, "utf8");
@@ -250,7 +251,7 @@ describe("MunicipiumEventMapper", () => {
   it("puts a place written without a map where the search found it, keeping the same id", () => {
     const written = { venueName: "Piazza Saffi", address: "Piazza Saffi", latitude: null, longitude: null };
     const event = published("Concerto", "19 dicembre 2026", { place: written });
-    const query = MunicipiumEventMapper.queryFor(TOWN, written);
+    const query = queryInTown(TOWN, written);
     expect(query).toEqual({ text: "Piazza Saffi, Forlì", near: { latitude: TOWN.latitude, longitude: TOWN.longitude } });
     const [before] = map(event);
     const [after] = new MunicipiumEventMapper().toImportedEvents(TOWN, [event], new Map([[query!.text, { latitude: 44.2224, longitude: 12.0407 }]]));

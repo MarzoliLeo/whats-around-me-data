@@ -8,7 +8,7 @@ const PAID = /(€|\beuro)\s*\d|\d\s*(€|euro\b)|\ba pagamento\b|\bbigliett[oi]
 const UNCLEAR = /\bofferta\b|\bsalvo\b|\bnon\b[^.;\n]{0,20}\bgratuit/i;
 
 /**
- * Free or paid, from the section "Costo" of a municipal page. A text that says both ("€ 10, gratuito fino a 12 anni")
+ * Free or paid, from what a municipality writes about the cost. A text that says both ("€ 10, gratuito fino a 12 anni")
  * or something else gives null: the app then shows nothing instead of a guess.
  */
 export function readAdmission(section: string): AdmissionKind | null {

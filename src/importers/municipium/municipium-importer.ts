@@ -7,6 +7,7 @@ import type { MunicipiumClient } from "./municipium-client";
 import { MunicipiumEventMapper } from "./municipium-event-mapper";
 import type { KnownPlaces } from "../../places/known-places";
 import { locatePlaces } from "../../places/locate-places";
+import { queryInTown } from "../../places/town-place";
 import type { PageReader } from "./page-reader";
 
 /**
@@ -32,7 +33,7 @@ export class MunicipiumImporter implements Importer {
     const cards = await this.client.listEvents(this.town.website);
     const useful = cards.filter((card) => MunicipiumEventMapper.isWorthReading(card) && mayOpen(card.url));
     const published = await this.pages.read(this.source, useful);
-    const queries = published.flatMap(({ page }) => MunicipiumEventMapper.queryFor(this.town, page.place) ?? []);
+    const queries = published.flatMap(({ page }) => queryInTown(this.town, page.place) ?? []);
     return this.mapper.toImportedEvents(this.town, published, await locatePlaces(this.places, queries));
   }
 }

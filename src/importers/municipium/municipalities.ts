@@ -1,20 +1,18 @@
+import type { Town } from "../../places/town-place";
+
 /** A municipality whose website runs on Municipium. */
-export interface Municipality {
+export interface Municipality extends Town {
   /**
    * Used in the source's name: "municipium-forli". Outside Emilia-Romagna it starts with the region, so the app can
    * credit and compare the sources by area. Never change it: the stored events are tied to it.
    */
   id: string;
-  name: string;
   website: string;
-  /** The town centre (OpenStreetMap): where an event goes when its page has no place. */
-  latitude: number;
-  longitude: number;
 }
 
 /**
  * Only municipalities whose legal notes state CC BY 4.0 "for any purpose, even commercial" and whose robots.txt is
- * open, checked one by one (Emilia-Romagna on 2026-12-18, Lombardy on 2026-12-22) and again before every import
+ * open, checked one by one (Emilia-Romagna on 2026-12-18, the other regions on 2026-12-22) and again before every import
  * (municipium-permission.ts).
  * Left out: Castell'Arquato, Gatteo and Piozzano (no legal notes), Rimini (the website did not answer).
  */
@@ -168,4 +166,68 @@ export const MUNICIPALITIES: Municipality[] = [
   { id: "lombardy-vimercate", name: "Vimercate", website: "https://www.comune.vimercate.mb.it", latitude: 45.614, longitude: 9.3701 },
   { id: "lombardy-voghera", name: "Voghera", website: "https://www.comune.voghera.pv.it", latitude: 44.9927, longitude: 9.0087 },
   { id: "lombardy-zibido-san-giacomo", name: "Zibido San Giacomo", website: "https://www.comune.zibidosangiacomo.mi.it", latitude: 45.3734, longitude: 9.1117 },
+  // The other northern regions: of the towns with this website and this licence, the ones that had events on 2026-12-22.
+  // Friuli-Venezia Giulia
+  { id: "friuli-venezia-giulia-fiumicello-villa-vicentina", name: "Fiumicello Villa Vicentina", website: "https://www.comune.fiumicellovillavicentina.ud.it", latitude: 45.7836, longitude: 13.413 },
+  { id: "friuli-venezia-giulia-fogliano-redipuglia", name: "Fogliano Redipuglia", website: "https://www.comune.foglianoredipuglia.go.it", latitude: 45.8565, longitude: 13.4929 },
+  { id: "friuli-venezia-giulia-pagnacco", name: "Pagnacco", website: "https://www.comune.pagnacco.ud.it", latitude: 46.1242, longitude: 13.187 },
+  { id: "friuli-venezia-giulia-tarcento", name: "Tarcento", website: "https://www.comune.tarcento.ud.it", latitude: 46.2156, longitude: 13.2221 },
+  { id: "friuli-venezia-giulia-tricesimo", name: "Tricesimo", website: "https://www.comune.tricesimo.ud.it", latitude: 46.1606, longitude: 13.2125 },
+  { id: "friuli-venezia-giulia-visco", name: "Visco", website: "https://www.comune.visco.ud.it", latitude: 45.8922, longitude: 13.3469 },
+  // Liguria
+  { id: "liguria-andora", name: "Andora", website: "https://www.comune.andora.sv.it", latitude: 43.9519, longitude: 8.1456 },
+  { id: "liguria-bolano", name: "Bolano", website: "https://www.comune.bolano.sp.it", latitude: 44.1837, longitude: 9.8893 },
+  { id: "liguria-cairo-montenotte", name: "Cairo Montenotte", website: "https://comune.cairomontenotte.sv.it", latitude: 44.3993, longitude: 8.2746 },
+  { id: "liguria-chiavari", name: "Chiavari", website: "https://www.comune.chiavari.ge.it", latitude: 44.3176, longitude: 9.3245 },
+  { id: "liguria-ranzo", name: "Ranzo", website: "https://www.comune.ranzo.im.it", latitude: 44.0596, longitude: 8.0149 },
+  { id: "liguria-sanremo", name: "Sanremo", website: "https://www.comune.sanremo.im.it", latitude: 43.817, longitude: 7.7751 },
+  { id: "liguria-savona", name: "Savona", website: "https://www.comune.savona.it", latitude: 44.308, longitude: 8.481 },
+  { id: "liguria-zoagli", name: "Zoagli", website: "https://www.comune.zoagli.ge.it", latitude: 44.3368, longitude: 9.267 },
+  // Piedmont
+  { id: "piedmont-agliano-terme", name: "Agliano Terme", website: "https://www.comune.aglianoterme.at.it", latitude: 44.791, longitude: 8.25 },
+  { id: "piedmont-bra", name: "Bra", website: "https://www.comune.bra.cn.it", latitude: 44.6977, longitude: 7.8543 },
+  { id: "piedmont-canale", name: "Canale", website: "https://www.comune.canale.cn.it", latitude: 44.8021, longitude: 8.01 },
+  { id: "piedmont-canelli", name: "Canelli", website: "https://www.comune.canelli.at.it", latitude: 44.7193, longitude: 8.2871 },
+  { id: "piedmont-castagnole-delle-lanze", name: "Castagnole delle Lanze", website: "https://www.comune.castagnoledellelanze.at.it", latitude: 44.7511, longitude: 8.1502 },
+  { id: "piedmont-chieri", name: "Chieri", website: "https://www.comune.chieri.to.it", latitude: 45.0139, longitude: 7.8224 },
+  { id: "piedmont-chivasso", name: "Chivasso", website: "https://www.comune.chivasso.to.it", latitude: 45.1898, longitude: 7.886 },
+  { id: "piedmont-novi-ligure", name: "Novi Ligure", website: "https://www.comune.noviligure.al.it", latitude: 44.7608, longitude: 8.7896 },
+  { id: "piedmont-ozzano-monferrato", name: "Ozzano Monferrato", website: "https://www.comune.ozzanomonferrato.al.it", latitude: 45.1089, longitude: 8.3702 },
+  { id: "piedmont-san-damiano-d-asti", name: "San Damiano d'Asti", website: "https://www.comune.sandamiano.at.it", latitude: 44.8334, longitude: 8.0635 },
+  { id: "piedmont-settimo-torinese", name: "Settimo Torinese", website: "https://www.comune.settimo-torinese.to.it", latitude: 45.1372, longitude: 7.7713 },
+  { id: "piedmont-venaria-reale", name: "Venaria Reale", website: "https://www.comune.venariareale.to.it", latitude: 45.1348, longitude: 7.6269 },
+  { id: "piedmont-villanova-d-asti", name: "Villanova d'Asti", website: "https://www.comune.villanova.at.it", latitude: 44.9419, longitude: 7.9375 },
+  // Trentino
+  { id: "trentino-borgo-valsugana", name: "Borgo Valsugana", website: "https://www.comune.borgo-valsugana.tn.it", latitude: 46.0533, longitude: 11.4566 },
+  // Veneto
+  { id: "veneto-alleghe", name: "Alleghe", website: "https://www.comune.alleghe.bl.it", latitude: 46.4056, longitude: 12.0437 },
+  { id: "veneto-bardolino", name: "Bardolino", website: "https://www.comune.bardolino.vr.it", latitude: 45.5312, longitude: 10.6918 },
+  { id: "veneto-borgo-valbelluna", name: "Borgo Valbelluna", website: "https://www.comune.borgovalbelluna.bl.it", latitude: 46.0266, longitude: 12.1063 },
+  { id: "veneto-brenzone-sul-garda", name: "Brenzone sul Garda", website: "https://www.comune.brenzone.vr.it", latitude: 45.6929, longitude: 10.772 },
+  { id: "veneto-bussolengo", name: "Bussolengo", website: "https://www.comune.bussolengo.vr.it", latitude: 45.4741, longitude: 10.8462 },
+  { id: "veneto-cavaion-veronese", name: "Cavaion Veronese", website: "https://www.comune.cavaionveronese.vr.it", latitude: 45.5403, longitude: 10.7702 },
+  { id: "veneto-fiesso-d-artico", name: "Fiesso d'Artico", website: "https://www.comune.fiessodartico.ve.it", latitude: 45.4228, longitude: 12.0363 },
+  { id: "veneto-garda", name: "Garda", website: "https://www.comune.garda.vr.it", latitude: 45.5788, longitude: 10.6848 },
+  { id: "veneto-grezzana", name: "Grezzana", website: "https://www.comune.grezzana.vr.it", latitude: 45.5616, longitude: 10.9936 },
+  { id: "veneto-limana", name: "Limana", website: "https://www.comune.limana.bl.it", latitude: 46.0663, longitude: 12.2135 },
+  { id: "veneto-lorenzago-di-cadore", name: "Lorenzago di Cadore", website: "https://www.comune.lorenzagodicadore.bl.it", latitude: 46.4566, longitude: 12.4942 },
+  { id: "veneto-marostica", name: "Marostica", website: "https://www.comune.marostica.vi.it", latitude: 45.7502, longitude: 11.6601 },
+  { id: "veneto-mirano", name: "Mirano", website: "https://www.comune.mirano.ve.it", latitude: 45.4878, longitude: 12.0859 },
+  { id: "veneto-montecchio-maggiore", name: "Montecchio Maggiore", website: "https://www.comune.montecchio-maggiore.vi.it", latitude: 45.5051, longitude: 11.4084 },
+  { id: "veneto-mussolente", name: "Mussolente", website: "https://www.comune.mussolente.vi.it", latitude: 45.7708, longitude: 11.8079 },
+  { id: "veneto-noventa-di-piave", name: "Noventa di Piave", website: "https://www.comune.noventadipiave.ve.it", latitude: 45.6688, longitude: 12.5382 },
+  { id: "veneto-peschiera-del-garda", name: "Peschiera del Garda", website: "https://www.comune.peschieradelgarda.vr.it", latitude: 45.4392, longitude: 10.6804 },
+  { id: "veneto-pontecchio-polesine", name: "Pontecchio Polesine", website: "https://www.comune.pontecchio.ro.it", latitude: 45.0149, longitude: 11.8148 },
+  { id: "veneto-portogruaro", name: "Portogruaro", website: "https://www.comune.portogruaro.ve.it", latitude: 45.7577, longitude: 12.7691 },
+  { id: "veneto-roncade", name: "Roncade", website: "https://www.comune.roncade.tv.it", latitude: 45.6153, longitude: 12.3944 },
+  { id: "veneto-rosa", name: "Rosà", website: "https://www.comune.rosa.vi.it", latitude: 45.7163, longitude: 11.7513 },
+  { id: "veneto-rubano", name: "Rubano", website: "https://www.comune.rubano.pd.it", latitude: 45.4356, longitude: 11.8028 },
+  { id: "veneto-san-giovanni-lupatoto", name: "San Giovanni Lupatoto", website: "https://www.comune.sangiovannilupatoto.vr.it", latitude: 45.3662, longitude: 11.031 },
+  { id: "veneto-santa-lucia-di-piave", name: "Santa Lucia di Piave", website: "https://www.comune.santaluciadipiave.tv.it", latitude: 45.8492, longitude: 12.2849 },
+  { id: "veneto-scorze", name: "Scorzè", website: "https://www.comune.scorze.ve.it", latitude: 45.5801, longitude: 12.1171 },
+  { id: "veneto-sossano", name: "Sossano", website: "https://www.comune.sossano.vi.it", latitude: 45.3495, longitude: 11.5139 },
+  { id: "veneto-spinea", name: "Spinea", website: "https://www.comune.spinea.ve.it", latitude: 45.4912, longitude: 12.165 },
+  { id: "veneto-vestenanova", name: "Vestenanova", website: "https://www.comune.vestenanova.vr.it", latitude: 45.5876, longitude: 11.2164 },
+  { id: "veneto-vigonza", name: "Vigonza", website: "https://www.comune.vigonza.pd.it", latitude: 45.4546, longitude: 11.965 },
+  { id: "veneto-villafranca-di-verona", name: "Villafranca di Verona", website: "https://www.comune.villafranca.vr.it", latitude: 45.3614, longitude: 10.8313 },
 ];
