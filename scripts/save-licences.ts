@@ -36,7 +36,9 @@ function wrangler(args: string[]): string {
 function query<T>(sql: string): T[] {
   const file = join(work, `query-${Date.now()}.sql`);
   writeFileSync(file, sql);
-  const [result] = JSON.parse(wrangler(["d1", "execute", "DB", "--remote", "--json", "--file", file])) as { results: T[] }[];
+  // With a file, Wrangler writes its progress before the JSON: the answer starts at the first line beginning with "[".
+  const output = wrangler(["d1", "execute", "DB", "--remote", "--json", "--file", file]);
+  const [result] = JSON.parse(output.slice(output.search(/^\[/m))) as { results: T[] }[];
   return result.results;
 }
 
