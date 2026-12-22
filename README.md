@@ -40,6 +40,7 @@ la stessa fonte ha di nuovo lo stesso problema e la issue è ancora aperta, aggi
 ```
 src/
 ├── worker.ts                 collega Cron e code alle classi qui sotto
+├── import-starter.ts         mette in coda le fonti, 100 per volta (limite di Cloudflare)
 ├── sources.ts                elenco delle fonti attive
 ├── importer.ts               interfaccia di un importatore
 ├── import-queue-consumer.ts  un messaggio della coda: esegui, riprova o arrenditi
@@ -59,10 +60,10 @@ docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 
 | Nome | Cosa fa | Oggi |
 |---|---|---|
-| **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo, Agenda culturale del Cantone Ticino, Eventfrog |
-| **Site importer** | legge le pagine di un sito che lo permette | 35 Comuni |
+| **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo, Agenda culturale del Cantone Ticino, Eventfrog, Sagre e fiere della Lombardia |
+| **Site importer** | legge le pagine di un sito che lo permette | 35 Comuni dell'Emilia-Romagna, 112 della Lombardia |
 | **File importer** | legge un file salvato da una persona | fiere della Regione |
-| **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere, Agenda culturale, Eventfrog |
+| **License check** | controlla licenza e `robots.txt` prima di importare | Comuni, fiere (Emilia-Romagna e Lombardia), Agenda culturale, Eventfrog |
 | **Out-of-date sources check** | alle 05:00 UTC cerca le fonti non aggiornate | tutte |
 | **Alert** | issue su GitHub, con email | tutte |
 | **Find event place locator** | alle 05:00 UTC cerca su Nominatim i luoghi scritti senza mappa | Comuni |

@@ -16,7 +16,10 @@ describe("RobotsRules", () => {
     ["closed for another program only", "User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /", true],
     ["closed for us by name", "User-agent: whats-around-me-importers\nDisallow: /\n\nUser-agent: *\nAllow: /", false],
     ["two programs sharing a group", "User-agent: GPTBot\nUser-agent: *\nDisallow: /", false],
-    ["a wildcard closes what comes before it", "User-agent: *\nDisallow: /it/ev*?page", false],
+    ["a wildcard is any text", "User-agent: *\nDisallow: /it/ev*", false],
+    ["a wildcard closes only the pages that match to the end", "User-agent: *\nDisallow: /*/browse?*&q=", true],
+    ["a rule may start with a wildcard", "User-agent: *\nDisallow: */eventi", false],
+    ["$ is the end of the address", "User-agent: *\nDisallow: /it$", true],
   ])("%s", (_name, robots, allowed) => {
     expect(new RobotsRules(robots).allows("/it/eventi", AGENT)).toBe(allowed);
   });

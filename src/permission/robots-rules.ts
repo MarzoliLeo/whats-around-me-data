@@ -5,8 +5,7 @@ interface Rule {
 
 /**
  * What a website's robots.txt allows to a program (RFC 9309): the rules of the group that names us, otherwise those
- * of "*"; the longest matching path wins. A "*" inside a path is read as the end of it, which can only make us stay
- * away from more pages than asked.
+ * of "*"; the longest matching path wins. Inside a path "*" is any text, and a final "$" is the end of the address.
  */
 export class RobotsRules {
   private readonly groups = new Map<string, Rule[]>();
@@ -28,14 +27,14 @@ export class RobotsRules {
         readingAgents = false;
         if (name === "crawl-delay" && Number(value) > 0) for (const agent of agents) this.delays.set(agent, Number(value));
         if ((name !== "allow" && name !== "disallow") || value === "") continue;
-        for (const agent of agents) this.groups.get(agent)?.push({ allow: name === "allow", path: value.split("*")[0] });
+        for (const agent of agents) this.groups.get(agent)?.push({ allow: name === "allow", path: value });
       }
     }
   }
 
   allows(path: string, agent: string): boolean {
     const rules = this.groups.get(this.groupOf(agent)) ?? [];
-    const matching = rules.filter((rule) => path.startsWith(rule.path));
+    const matching = rules.filter((rule) => matches(rule.path, path));
     const longest = Math.max(0, ...matching.map((rule) => rule.path.length));
     const deciding = matching.filter((rule) => rule.path.length === longest);
     return deciding.length === 0 || deciding.some((rule) => rule.allow);
@@ -49,4 +48,10 @@ export class RobotsRules {
   private groupOf(agent: string): string {
     return [...this.groups.keys()].find((name) => name !== "*" && agent.toLowerCase().includes(name)) ?? "*";
   }
+}
+
+function matches(rule: string, path: string): boolean {
+  const toTheEnd = rule.endsWith("$");
+  const parts = (toTheEnd ? rule.slice(0, -1) : rule).split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`^${parts.join(".*")}${toTheEnd ? "$" : ""}`).test(path);
 }

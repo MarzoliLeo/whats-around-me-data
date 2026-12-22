@@ -10,6 +10,7 @@ import { LogAlertChannel, type AlertChannel } from "./alerts/alert-channel";
 import { GitHubIssueAlerts } from "./alerts/github-issue-alerts";
 import { ImportJob } from "./import-job";
 import { ImportQueueConsumer, type ImportMessage } from "./import-queue-consumer";
+import { startImports } from "./import-starter";
 import { KvPageStore } from "./importers/municipium/page-store";
 import { R2FairsArchive } from "./importers/regional-fairs/fairs-archive";
 import { KvKnownPlaces } from "./places/known-places";
@@ -33,7 +34,7 @@ export default {
       // Then the places the imports could not put on the map, one per second (tomorrow's import uses them).
       await new PlaceLocatorJob(new KvKnownPlaces(env.PAGES), new NominatimPlaceSearch(USER_AGENT)).run();
     } else {
-      await env.IMPORT_QUEUE.sendBatch(sources.map((source) => ({ body: { source } })));
+      await startImports(sources, env.IMPORT_QUEUE);
     }
   },
 

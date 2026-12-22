@@ -6,7 +6,7 @@ import { importedEventSchema } from "whats-around-me-event-contract";
 import { HttpError } from "../src/http/http-error";
 import type { PatientTextFetcher } from "../src/http/text-fetcher";
 import { FairEventMapper } from "../src/importers/regional-fairs/fair-event-mapper";
-import { readableTitle } from "../src/importers/regional-fairs/fair-title";
+import { readableTitle } from "../src/text/readable-title";
 import type { FairsArchive } from "../src/importers/regional-fairs/fairs-archive";
 import type { PublishedFair } from "../src/importers/regional-fairs/fairs-page";
 import { fairUrl, parseFairsPage } from "../src/importers/regional-fairs/fairs-page";

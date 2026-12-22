@@ -2,6 +2,8 @@
 // A new source needs its line here: tests/licence-pages.test.ts fails without it.
 
 import { EVENTFROG_TERMS } from "../src/importers/eventfrog/eventfrog-importer";
+import { LombardyFairsClient } from "../src/importers/lombardy-fairs/lombardy-fairs-client";
+import { LOMBARDY_TERMS } from "../src/importers/lombardy-fairs/lombardy-fairs-importer";
 import { MUNICIPALITIES } from "../src/importers/municipium/municipalities";
 import { MUNICIPIUM_TERMS } from "../src/importers/municipium/municipium-permission";
 import { REGION_TERMS } from "../src/importers/regional-fairs/regional-fairs-importer";
@@ -33,6 +35,7 @@ export const LICENCE_PAGES: LicencePage[] = [
   },
   { source: "regional-fairs", licence: "regional-fairs", url: `https://www.regione.emilia-romagna.it${REGION_TERMS.legalNotesPath}`, wording: REGION_TERMS.wording },
   { source: "ticino-cultural-agenda", licence: "ticino-cultural-agenda", url: `https://www4.ti.ch${AGENDA_TERMS.legalNotesPath}`, wording: AGENDA_TERMS.wording },
+  { source: "lombardy-fairs", licence: "lombardy-fairs", url: `${LombardyFairsClient.WEBSITE}${LOMBARDY_TERMS.legalNotesPath}`, wording: LOMBARDY_TERMS.wording },
   { source: "eventfrog", licence: "eventfrog", url: `https://eventfrog.ch${EVENTFROG_TERMS.legalNotesPath}`, wording: EVENTFROG_TERMS.wording },
   {
     // Who the API is offered to: event platforms too, not only organisers.

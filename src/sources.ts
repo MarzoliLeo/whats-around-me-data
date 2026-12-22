@@ -10,6 +10,9 @@ import { ErtEventMapper } from "./importers/emilia-romagna-tourism/ert-event-map
 import { EventfrogClient } from "./importers/eventfrog/eventfrog-client";
 import { EventfrogEventMapper } from "./importers/eventfrog/eventfrog-event-mapper";
 import { EVENTFROG_PAUSE_MS, EVENTFROG_TERMS, EventfrogImporter } from "./importers/eventfrog/eventfrog-importer";
+import { LombardyFairMapper } from "./importers/lombardy-fairs/lombardy-fair-mapper";
+import { LombardyFairsClient } from "./importers/lombardy-fairs/lombardy-fairs-client";
+import { LOMBARDY_TERMS, LombardyFairsImporter } from "./importers/lombardy-fairs/lombardy-fairs-importer";
 import { MUNICIPALITIES, type Municipality } from "./importers/municipium/municipalities";
 import { MunicipiumClient } from "./importers/municipium/municipium-client";
 import { MunicipiumEventMapper } from "./importers/municipium/municipium-event-mapper";
@@ -24,7 +27,7 @@ import towns from "./importers/regional-fairs/towns.json";
 import { AgendaClient } from "./importers/ticino-agenda/agenda-client";
 import { AgendaEventMapper } from "./importers/ticino-agenda/agenda-event-mapper";
 import { AGENDA_PAUSE_MS, AGENDA_TERMS, TicinoAgendaImporter } from "./importers/ticino-agenda/ticino-agenda-importer";
-import { WebsitePermission } from "./permission/website-permission";
+import { WebsitePermission, type PublishedTerms } from "./permission/website-permission";
 import type { KnownPlaces } from "./places/known-places";
 
 /** Recognisable to the sources, as public APIs ask. */
@@ -46,8 +49,15 @@ export function createImporters(pages: PageStore, fairs: FairsArchive, places: K
       new EventfrogClient(new PoliteTextFetcher(USER_AGENT, EVENTFROG_PAUSE_MS, eventfrogKey)),
       new EventfrogEventMapper(),
     ),
+    openDataImporter(LOMBARDY_TERMS, (permission, portal) => new LombardyFairsImporter(permission, new LombardyFairsClient(portal), new LombardyFairMapper())),
     ...MUNICIPALITIES.map((town) => municipiumImporter(town, pages, places)),
   ];
+}
+
+/** The portal gives both the licence and the data: one fetcher, so its Crawl-delay counts for every request. */
+function openDataImporter(terms: PublishedTerms, create: (permission: WebsitePermission, portal: PoliteTextFetcher) => Importer): Importer {
+  const portal = new PoliteTextFetcher(USER_AGENT);
+  return create(new WebsitePermission(portal, USER_AGENT, terms), portal);
 }
 
 /** One source per municipality: a website that fails or withdraws its permission does not stop the others. */

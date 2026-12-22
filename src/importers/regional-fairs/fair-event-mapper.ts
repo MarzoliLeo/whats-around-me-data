@@ -1,7 +1,7 @@
 import type { EventCategory, ImportedEvent } from "whats-around-me-event-contract";
 
 import { slug } from "../../text/slug";
-import { readableTitle } from "./fair-title";
+import { readableTitle } from "../../text/readable-title";
 import { fairUrl, type PublishedFair } from "./fairs-page";
 
 export interface Town {
