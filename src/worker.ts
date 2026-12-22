@@ -16,7 +16,7 @@ import { R2FairsArchive } from "./importers/regional-fairs/fairs-archive";
 import { KvKnownPlaces } from "./places/known-places";
 import { NominatimPlaceSearch } from "./places/nominatim-place-search";
 import { PlaceLocatorJob } from "./places/place-locator-job";
-import { createImporters, USER_AGENT } from "./sources";
+import { activeSources, createImporters, USER_AGENT } from "./sources";
 
 /** Any other time starts the import, so it can also be started by hand (README, "Importare subito"). */
 const CHECK_CRON = "0 5 * * *";
@@ -28,7 +28,7 @@ export default {
   },
 
   async scheduled(controller, env) {
-    const sources = importers(env).map((importer) => importer.source);
+    const sources = activeSources(importers(env));
     if (controller.cron === CHECK_CRON) {
       await createJob(env).checkStale(sources);
       // Then the places the imports could not put on the map, one per second (tomorrow's import uses them).

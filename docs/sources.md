@@ -3,6 +3,9 @@
 Una riga per fonte attiva. Prima di aggiungerne una: licenza dei dati, termini d'uso, `robots.txt`, rate limit
 verificato con una chiamata vera.
 
+**In attesa** (pronte, non importate): le fonti della Lombardia, finché non arrivano le nuove immagini illustrative
+(Leo, 2026-12-22). Si accendono svuotando `ON_HOLD` in `src/sources.ts`.
+
 | Fonte | Importatore | Dati | Licenza | Rate limit | Note |
 |---|---|---|---|---|---|
 | Emilia-Romagna Turismo | `emilia-romagna-tourism` | API open data `stage.emiliaromagnaturismo.it/opendata/v1/events` (it + en): titolo, testo completo (fino a 4000 caratteri, chiuso a fine frase), ingresso gratuito o a pagamento con i prezzi, date, orari, luogo, foto | dati CC BY; foto con licenza propria (spesso CC BY-NC-SA: non commerciale) | 120 richieste/minuto; un import ne fa 2 | indirizzo di transizione fino all'API definitiva di visitemiliaromagna.it (attesa inizio 2027): avvisi su github.com/APT-Servizi/openapi-ert |

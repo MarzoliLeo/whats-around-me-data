@@ -33,6 +33,17 @@ import type { KnownPlaces } from "./places/known-places";
 /** Recognisable to the sources, as public APIs ask. */
 export const USER_AGENT = "whats-around-me-importers/1.0 (+https://whatsaroundme.app-factory.ch)";
 
+/**
+ * Sources ready but not imported yet, by the beginning of their name. Lombardy waits for the new illustrative images
+ * (Leo, 2026-12-22): to start it, empty this list.
+ */
+const ON_HOLD = ["lombardy-fairs", "municipium-lombardy-"];
+
+/** The sources to import and to watch every night. */
+export function activeSources(importers: Pick<Importer, "source">[]): string[] {
+  return importers.map(({ source }) => source).filter((source) => !ON_HOLD.some((start) => source.startsWith(start)));
+}
+
 export function createImporters(pages: PageStore, fairs: FairsArchive, places: KnownPlaces, eventfrogKey: string): Importer[] {
   const http = new FetchJsonFetcher(USER_AGENT);
   return [
