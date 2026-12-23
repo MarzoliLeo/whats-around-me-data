@@ -1,4 +1,4 @@
-import type { EventCard, EventPage } from "./municipium-pages";
+import type { EventCard, EventPage } from "./event-page";
 
 /** What we took from an event's page the last time we opened it. */
 export interface RememberedPage {

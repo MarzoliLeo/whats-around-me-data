@@ -1,6 +1,7 @@
 import { HttpError } from "../../http/http-error";
 import type { TextFetcher } from "../../http/text-fetcher";
-import { parseEventList, parseEventPage, type EventCard, type EventPage } from "./municipium-pages";
+import type { EventCard, EventPage } from "../../town-pages/event-page";
+import { parseEventList, parseEventPage } from "./municipium-pages";
 
 /** Reads the events section of one Municipium website. The site lists only current and future events. */
 export class MunicipiumClient {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { LICENCE_PAGES } from "../scripts/licence-pages";
 import type { FairsArchive } from "../src/importers/regional-fairs/fairs-archive";
-import type { PageStore } from "../src/importers/municipium/page-store";
+import type { PageStore } from "../src/town-pages/page-store";
 import type { KnownPlaces } from "../src/places/known-places";
 import { createImporters } from "../src/sources";
 

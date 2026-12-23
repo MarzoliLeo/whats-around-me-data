@@ -3,30 +3,10 @@
 // the pages do not say whose the photos are.
 
 import { parse, type HTMLElement } from "node-html-parser";
-import type { AdmissionKind } from "whats-around-me-event-contract";
 
 import type { WrittenPlace } from "../../places/town-place";
 import { readAdmission } from "../../text/italian-admission";
-
-/** One card of the list of events. An event held on three separate evenings has three cards. */
-export interface EventCard {
-  url: string;
-  title: string;
-  /** As written: "Da 10 dicembre 2026 a 6 gennaio 2027". */
-  when: string;
-  /** As written: "Manifestazione musicale". */
-  kind: string | null;
-}
-
-export interface EventPage {
-  /** Null when the municipality did not fill in the place. */
-  place: WrittenPlace | null;
-  /** "17:00", as published; null when missing. */
-  startTime: string | null;
-  endTime: string | null;
-  /** From the section "Costo": only free or paid, never its text. Null when missing or not clear. */
-  admission: AdmissionKind | null;
-}
+import type { EventCard, EventPage } from "../../town-pages/event-page";
 
 const NO_EVENTS = "non sono previsti eventi";
 

@@ -1,14 +1,14 @@
-import type { Admission, EventCategory, ImportedEvent } from "whats-around-me-event-contract";
+import type { Admission, ImportedEvent } from "whats-around-me-event-contract";
 
 import type { LocatedPlaces } from "../../places/locate-places";
 import { placeInTown, queryInTown, type WrittenPlace } from "../../places/town-place";
 import type { PlaceQuery } from "../../places/known-places";
-import { categoryByTitle } from "../../text/category-by-title";
 import { periodOf, type EventPeriod } from "../../text/event-schedule";
 import { plainText } from "../../text/html-text";
 import { readAdmission } from "../../text/italian-admission";
 import { daysOf } from "../../text/italian-dates";
 import { slug } from "../../text/slug";
+import { areKindsForVisitors, categoryOfTownEvent, isSeason, isTitleForVisitors } from "../../text/town-event-kind";
 import type { OpenCityTown } from "./opencity-towns";
 import { placeOf } from "./opencity-place";
 import type { OpenCityEvent, OwnEvent, SharedEvent } from "./opencity-types";
@@ -28,27 +28,6 @@ interface ReadEvent {
  * or photos: the licence leaves out the contents of third parties, and the API does not say which ones they are.
  */
 export class OpenCityEventMapper {
-  /** By the words of the national model for municipal websites, which every town writes a little differently. */
-  private static readonly CATEGORY_BY_KIND: ReadonlyArray<[RegExp, EventCategory]> = [
-    [/cinemat/i, "film"],
-    [/teatr|danza/i, "theatre"],
-    [/musica/i, "music"],
-    [/mostr[ae]/i, "art"],
-    [/fiera|mercat/i, "fair"],
-    [/sportiv|\bgara\b/i, "sport"],
-    [/festival|patronale|cerimonia|religios/i, "celebration"],
-  ];
-
-  /** Meetings and classes: a municipality publishes them as events, nobody looks for them on a free evening. */
-  private static readonly EXCLUDED_KIND = /affari|\bcors[oi]\b|formazione|politic|convegno|dibattito|informativa|riunione|esperti|scuola/i;
-  private static readonly EXCLUDED_TITLE = /^cors[oi]\b|consiglio comunale|\b(annullat|rinviat|sospes)[oaie]\b/i;
-
-  /**
-   * A single period longer than this is a season ("from October to May"): the website does not say on which days it
-   * really takes place. An exhibition is open all the time.
-   */
-  private static readonly MAX_DAYS = 45;
-
   /** The places to search on the map, for the next import. */
   static queriesFor(town: OpenCityTown, events: OpenCityEvent[], today: string): PlaceQuery[] {
     return OpenCityEventMapper.read(town, events, today).flatMap(({ place }) => queryInTown(town, place) ?? []);
@@ -69,13 +48,13 @@ export class OpenCityEventMapper {
     return events.flatMap(({ metadata, data }) => {
       const event = data["ita-IT"];
       const title = plainText(event?.event_title, 300);
-      if (!event || !title || OpenCityEventMapper.EXCLUDED_TITLE.test(title)) return [];
+      if (!event || !title || !isTitleForVisitors(title)) return [];
       const kinds = kindsOf(event);
-      if (kinds.length > 0 && kinds.every((kind) => OpenCityEventMapper.EXCLUDED_KIND.test(kind))) return [];
-      const isExhibition = OpenCityEventMapper.categoryOf(kinds, title) === "art";
+      if (!areKindsForVisitors(kinds)) return [];
+      const category = categoryOfTownEvent(kinds, title);
       const periods = (event.time_interval?.events ?? [])
         .map(({ start, end }) => periodOf({ begin: start, end }))
-        .filter((period) => period.lastDay >= today && (isExhibition || daysOf(period).length <= OpenCityEventMapper.MAX_DAYS));
+        .filter((period) => period.lastDay >= today && !isSeason(period, category));
       if (periods.length === 0) return [];
       return [{ remoteId: metadata.remoteId, title, kinds, periods, place: placeOf(town, event), admission: admissionOf(event) }];
     });
@@ -92,7 +71,7 @@ export class OpenCityEventMapper {
       groupId: null,
       title: first.title,
       description: null,
-      category: OpenCityEventMapper.categoryOf(first.kinds, first.title),
+      category: categoryOfTownEvent(first.kinds, first.title),
       firstDay: days[0],
       lastDay: days[days.length - 1],
       days: periods.length > 1 ? days : [],
@@ -105,12 +84,6 @@ export class OpenCityEventMapper {
       url: `${town.website}/openpa/object/${first.remoteId}`,
       translations: {},
     };
-  }
-
-  /** Most events are only "Evento culturale": then the title says more. */
-  private static categoryOf(kinds: string[], title: string): EventCategory {
-    const byKind = kinds.flatMap((kind) => OpenCityEventMapper.CATEGORY_BY_KIND.find(([word]) => word.test(kind))?.[1] ?? []);
-    return byKind[0] ?? categoryByTitle(title) ?? "other";
   }
 }
 

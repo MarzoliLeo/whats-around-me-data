@@ -23,6 +23,7 @@ import { USER_AGENT } from "../src/sources";
 import { LICENCE_PAGES, type LicencePage } from "./licence-pages";
 
 const BUCKET = "whats-around-me-sources";
+const PAGES_AT_ONCE = 5;
 const appFolder = process.argv[2] ?? join(process.cwd(), "..", "app-factory", "apps", "whats-around-me");
 const work = mkdtempSync(join(tmpdir(), "licences-"));
 
@@ -95,6 +96,15 @@ async function download(page: LicencePage, saved: Set<string>): Promise<Download
   return { page, savedAt, key, file, words, sha256: createHash("sha256").update(html).digest("hex") };
 }
 
+/** A few pages at a time, in the order of the list: many towns share one server, which stops answering when asked all at once. */
+async function downloadAll(pages: LicencePage[], saved: Set<string>): Promise<PromiseSettledResult<Downloaded | null>[]> {
+  const results: PromiseSettledResult<Downloaded | null>[] = [];
+  for (let start = 0; start < pages.length; start += PAGES_AT_ONCE) {
+    results.push(...(await Promise.allSettled(pages.slice(start, start + PAGES_AT_ONCE).map((page) => download(page, saved)))));
+  }
+  return results;
+}
+
 /** Uploads the file and reads it back: the row is written only for a copy that matches. Returns the row. */
 function store(page: Downloaded): string {
   wrangler(["r2", "object", "put", `${BUCKET}/${page.key}`, "--file", page.file, "--content-type", "text/html", "--remote"]);
@@ -108,7 +118,7 @@ function store(page: Downloaded): string {
 
 try {
   const saved = new Set(read<{ file_key: string }>("SELECT file_key FROM licence_proof").map((row) => row.file_key));
-  const results = await Promise.allSettled(LICENCE_PAGES.map((page) => download(page, saved)));
+  const results = await downloadAll(LICENCE_PAGES, saved);
   const rows: string[] = [];
   const failures: string[] = [];
   results.forEach((result, index) => {

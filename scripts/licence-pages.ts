@@ -10,6 +10,8 @@ import { OPEN_DATA_HUB_TERMS, OPEN_DATA_HUB_WEBSITE } from "../src/importers/ope
 import { OPENCITY_TERMS } from "../src/importers/opencity/opencity-importer";
 import { OPENCITY_TOWNS } from "../src/importers/opencity/opencity-towns";
 import { REGION_TERMS } from "../src/importers/regional-fairs/regional-fairs-importer";
+import { termsOf } from "../src/importers/town-websites/town-website-importer";
+import { TOWN_WEBSITES } from "../src/importers/town-websites/town-websites";
 import { AGENDA_TERMS } from "../src/importers/ticino-agenda/ticino-agenda-importer";
 
 export interface LicencePage {
@@ -64,6 +66,12 @@ export const LICENCE_PAGES: LicencePage[] = [
     licence: "municipium",
     url: `${town.website}${MUNICIPIUM_TERMS.legalNotesPath}`,
     wording: MUNICIPIUM_TERMS.wording,
+  })),
+  ...TOWN_WEBSITES.map((town) => ({
+    source: `town-${town.id}`,
+    licence: "town-websites",
+    url: `${town.website}${town.legalNotesPath}`,
+    wording: termsOf(town).wording,
   })),
   {
     source: "swisstopo",

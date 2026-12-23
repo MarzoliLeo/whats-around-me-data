@@ -5,13 +5,7 @@ import { daysOf, parsePeriod, type DayPeriod } from "../../text/italian-dates";
 import type { Municipality } from "./municipalities";
 import type { LocatedPlaces } from "../../places/locate-places";
 import { placeInTown, type MappedPlace } from "../../places/town-place";
-import type { EventCard, EventPage } from "./municipium-pages";
-
-/** A card of the list together with its page. */
-export interface PublishedEvent {
-  card: EventCard;
-  page: EventPage;
-}
+import type { EventCard, PublishedEvent } from "../../town-pages/event-page";
 
 interface Occurrence extends PublishedEvent {
   period: DayPeriod;

@@ -11,7 +11,7 @@ import { GitHubIssueAlerts } from "./alerts/github-issue-alerts";
 import { ImportJob } from "./import-job";
 import { ImportQueueConsumer, type ImportMessage } from "./import-queue-consumer";
 import { startImports } from "./import-starter";
-import { KvPageStore } from "./importers/municipium/page-store";
+import { KvPageStore } from "./town-pages/page-store";
 import { R2FairsArchive } from "./importers/regional-fairs/fairs-archive";
 import { KvKnownPlaces } from "./places/known-places";
 import { NominatimPlaceSearch } from "./places/nominatim-place-search";

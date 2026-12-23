@@ -46,6 +46,7 @@ src/
 ├── import-queue-consumer.ts  un messaggio della coda: esegui, riprova o arrenditi
 ├── import-job.ts             una fonte: leggi, manda all'app, allarme se serve; controllo delle 05:00
 ├── importers/<fonte>/        un importatore per fonte (client dell'API, tipi, date, mapper)
+├── town-pages/               pagine degli eventi dei Comuni: si riaprono solo quando servono (registro in KV)
 ├── permission/               controllo di licenza e robots.txt, errore "permesso mancante"
 ├── places/                   luoghi senza mappa: registro in KV, ricerca su Nominatim, lavoro delle 05:00
 ├── alerts/                   issue GitHub o log
@@ -61,7 +62,7 @@ docs/sources.md               licenza, termini d'uso e rate limit di ogni fonte
 | Nome | Cosa fa | Oggi |
 |---|---|---|
 | **API importer** | legge dati offerti apposta ai programmi | Emilia-Romagna Turismo, Agenda culturale del Cantone Ticino, Eventfrog, Sagre e fiere della Lombardia, Open Data Hub (Alto Adige), 184 Comuni su OpenCity |
-| **Site importer** | legge le pagine di un sito che lo permette | 205 Comuni del Nord Italia su Municipium |
+| **Site importer** | legge le pagine di un sito che lo permette | 205 Comuni del Nord Italia su Municipium, 353 su altri siti |
 | **File importer** | legge un file salvato da una persona | fiere della Regione |
 | **License check** | controlla licenza e `robots.txt` prima di importare | tutte tranne Emilia-Romagna Turismo |
 | **Out-of-date sources check** | alle 05:00 UTC cerca le fonti non aggiornate | tutte |
@@ -73,6 +74,10 @@ importatore e un elenco di indirizzi (`municipalities.ts`). Ogni Comune è una f
 continuano. Passi: permesso → elenco degli eventi → pagina di ogni evento (luogo e orario) → contratto. Le serate dello
 stesso spettacolo diventano un evento solo con più giorni; riunioni, corsi ed eventi annullati si saltano. Per
 aggiungere un Comune: leggere le sue note legali, poi una riga in `municipalities.ts`.
+
+**I Comuni con altri siti** (`importers/town-websites/`): un solo importatore per quattro prodotti diversi. Ogni prodotto è una
+piccola classe (`*-platform.ts`) che sa solo leggere l'elenco e la pagina di un evento; tutto il resto è in comune. L'elenco
+dei Comuni è `town-websites.json`. Per un prodotto nuovo: una classe e una riga in `PLATFORMS`; per un Comune: una riga nell'elenco.
 
 **I Comuni su OpenCity** (`importers/opencity/`): stessa idea, ma la piattaforma offre un'API aperta, quindi bastano poche
 richieste per Comune. L'elenco è in `opencity-towns.ts`.

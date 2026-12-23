@@ -18,8 +18,8 @@ import { MunicipiumClient } from "./importers/municipium/municipium-client";
 import { MunicipiumEventMapper } from "./importers/municipium/municipium-event-mapper";
 import { MunicipiumImporter } from "./importers/municipium/municipium-importer";
 import { MUNICIPIUM_TERMS } from "./importers/municipium/municipium-permission";
-import { PageReader } from "./importers/municipium/page-reader";
-import type { PageStore } from "./importers/municipium/page-store";
+import { PageReader } from "./town-pages/page-reader";
+import type { PageStore } from "./town-pages/page-store";
 import { HubEventMapper } from "./importers/open-data-hub/hub-event-mapper";
 import { OpenDataHubClient } from "./importers/open-data-hub/open-data-hub-client";
 import { OPEN_DATA_HUB_PAUSE_MS, OPEN_DATA_HUB_TERMS, OpenDataHubImporter } from "./importers/open-data-hub/open-data-hub-importer";
@@ -34,6 +34,10 @@ import towns from "./importers/regional-fairs/towns.json";
 import { AgendaClient } from "./importers/ticino-agenda/agenda-client";
 import { AgendaEventMapper } from "./importers/ticino-agenda/agenda-event-mapper";
 import { AGENDA_PAUSE_MS, AGENDA_TERMS, TicinoAgendaImporter } from "./importers/ticino-agenda/ticino-agenda-importer";
+import { TownEventMapper } from "./importers/town-websites/town-event-mapper";
+import { TownWebsiteClient } from "./importers/town-websites/town-website-client";
+import { MAX_PAGES_OPENED, termsOf, TOWN_WEBSITE_PAUSE_MS, TownWebsiteImporter } from "./importers/town-websites/town-website-importer";
+import { PLATFORMS, TOWN_WEBSITES, type TownWebsite } from "./importers/town-websites/town-websites";
 import { WebsitePermission, type PublishedTerms } from "./permission/website-permission";
 import type { KnownPlaces } from "./places/known-places";
 
@@ -61,6 +65,7 @@ export function createImporters(pages: PageStore, fairs: FairsArchive, places: K
     ),
     ...OPENCITY_TOWNS.map((town) => openCityImporter(town, places)),
     ...MUNICIPALITIES.map((town) => municipiumImporter(town, pages, places)),
+    ...TOWN_WEBSITES.map((town) => townWebsiteImporter(town, pages, places)),
   ];
 }
 
@@ -91,4 +96,12 @@ function municipiumImporter(town: Municipality, pages: PageStore, places: KnownP
   const permission = new WebsitePermission(http, USER_AGENT, MUNICIPIUM_TERMS);
   const client = new MunicipiumClient(http);
   return new MunicipiumImporter(town, permission, client, new PageReader(client, pages), new MunicipiumEventMapper(), places);
+}
+
+function townWebsiteImporter(town: TownWebsite, pages: PageStore, places: KnownPlaces): TownWebsiteImporter {
+  const http = new PoliteTextFetcher(USER_AGENT, TOWN_WEBSITE_PAUSE_MS);
+  const platform = PLATFORMS[town.platform];
+  const client = new TownWebsiteClient(http, platform);
+  const reader = new PageReader(client, pages, Date.now, MAX_PAGES_OPENED);
+  return new TownWebsiteImporter(town, new WebsitePermission(http, USER_AGENT, termsOf(town)), platform, client, reader, new TownEventMapper(), places);
 }

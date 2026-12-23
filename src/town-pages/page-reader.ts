@@ -1,10 +1,13 @@
-import { parsePeriod } from "../../text/italian-dates";
-import type { MunicipiumClient } from "./municipium-client";
-import type { PublishedEvent } from "./municipium-event-mapper";
-import type { EventCard } from "./municipium-pages";
+import { parsePeriod } from "../text/italian-dates";
+import type { EventCard, EventPage, PublishedEvent } from "./event-page";
 import type { PageStore, RememberedPage, RememberedPages } from "./page-store";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Opens the page of one event. Null when it was taken down since the list was read. */
+export interface EventPageSource {
+  readEvent(url: string): Promise<EventPage | null>;
+}
 
 /**
  * Gives every card its page, opening only the pages that could have changed: it is faster for us and far fewer
@@ -16,18 +19,22 @@ export class PageReader {
   private static readonly ABOUT_TO_START_MS = 3 * DAY_MS;
 
   constructor(
-    private readonly client: MunicipiumClient,
+    private readonly client: EventPageSource,
     private readonly store: PageStore,
     private readonly now: () => number = Date.now,
+    /** The most pages opened in one import: the others wait for the next night. */
+    private readonly maxOpened: number = Number.POSITIVE_INFINITY,
   ) {}
 
   async read(source: string, cards: EventCard[]): Promise<PublishedEvent[]> {
     const known = await this.store.load(source);
     const current: RememberedPages = {};
+    let opened = 0;
     for (const card of cards) {
       const remembered = known[card.url];
       if (remembered && this.isStillGood(remembered, card)) current[card.url] = remembered;
-      else {
+      else if (opened < this.maxOpened) {
+        opened++;
         const page = await this.client.readEvent(card.url);
         if (page) current[card.url] = { card, page, readAt: this.now() };
       }

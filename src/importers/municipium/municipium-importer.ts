@@ -8,7 +8,7 @@ import { MunicipiumEventMapper } from "./municipium-event-mapper";
 import type { KnownPlaces } from "../../places/known-places";
 import { locatePlaces } from "../../places/locate-places";
 import { queryInTown } from "../../places/town-place";
-import type { PageReader } from "./page-reader";
+import type { PageReader } from "../../town-pages/page-reader";
 
 /**
  * The events of one municipality's website. The permission is checked first, every time. Places written without a map
